@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Home{% endblock %}
+{% block content %}
+<h1>Financial Data Warehouse</h1>
+<p class="sub">Temporal NoSQL warehouse for financial market time-series &mdash; ingestion, storage, consumption, analytics and an LLM assistant.</p>
+
+<div class="panel">
+  <h1 style="font-size:16px">Explore</h1>
+  <div class="kv" style="grid-template-columns:220px 1fr;margin-top:12px">
+    <dt><a href="/assets">Assets</a> <span class="tag">Q1 · Q2</span></dt>
+    <dd class="muted">Browse financial instruments and inspect their versioned details.</dd>
+    <dt><a href="/data-sources">Data Sources</a> <span class="tag">Q3 · Q4</span></dt>
+    <dd class="muted">List providers and see which indicators they supply (provenance).</dd>
+    <dt><a href="/data">Time Series</a> <span class="tag">Q5</span></dt>
+    <dd class="muted">Query price/indicator history for an asset from a source over a date range.</dd>
+    <dt><a href="/analytics">Analytics</a> <span class="tag">Lab 7</span></dt>
+    <dd class="muted">Spark results: yearly aggregation and next-day price forecast.</dd>
+    <dt><a href="/chat">Assistant</a> <span class="tag">UC4</span></dt>
+    <dd class="muted">Ask questions in natural language, answered from warehouse data via MCP tools.</dd>
+  </div>
+</div>
+
+<div class="panel">
+  <h1 style="font-size:16px">Status</h1>
+  <div class="kv" style="margin-top:12px">
+    <dt>Database</dt><dd><span id="db" class="badge">checking…</span></dd>
+    <dt>Assets loaded</dt><dd id="nAssets" class="mono">—</dd>
+    <dt>Data sources</dt><dd id="nSources" class="mono">—</dd>
+    <dt>REST base</dt><dd><code>/api/v1</code></dd>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+(async () => {
+  try {
+    const h = await getJSON("/health");
+    const b = document.getElementById("db");
+    b.textContent = h.database; b.className = "badge " + (h.status === "ok" ? "up" : "down");
+  } catch { document.getElementById("db").textContent = "unreachable"; }
+  try { document.getElementById("nAssets").textContent = (await getJSON(API + "/assets?limit=500")).length; } catch {}
+  try { document.getElementById("nSources").textContent = (await getJSON(API + "/data-sources?limit=500")).length; } catch {}
+})();
+</script>
+{% endblock %}

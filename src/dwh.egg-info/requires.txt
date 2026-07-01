@@ -1,0 +1,16 @@
+pymongo>=4.8
+python-dotenv>=1.0
+flask>=3.0
+requests>=2.31
+
+[analytics]
+pyspark>=3.5
+
+[dev]
+pytest>=8.0
+mongomock>=4.1
+responses>=0.25
+
+[llm]
+mcp>=1.2
+ollama>=0.4

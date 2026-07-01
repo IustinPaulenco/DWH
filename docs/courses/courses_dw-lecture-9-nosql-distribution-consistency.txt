@@ -1,0 +1,328 @@
+Data Warehouses
+Daniel POP
+Week 9
+Introduction to NoSQL 
+Database Management 
+Systems. Distribution and 
+Consistency
+Agenda
+1. Partitioning
+2. Replication
+3. Consistency
+4. Durability
+Distribution Topologies and Architecture
+Distributed system is a “collection of independent computers that appear to 
+the users of the system as a single computer” (Tanenbaum)
+Distribution Models
+1. Single Server
+2. Replication – same data in multiple places
+Master-slave replication
+Peer-to-peer replication
+3. Sharding / partitioning – different data in different 
+places
+Single Server
+• No distribution at all
+• Recommended for
+1. Relational databases
+2. Graph databases
+3. Aggregate-oriented databases (K/V , 
+Document) when processing data as 
+aggregates makes sense for most of 
+database-related operations
+Sharding / Partitioning
+
+Sharding / Partitioning
+Why partition the data?
+• Different users may need different data
+• Too many users/requests for one single server to 
+handle
+• Data is just too large to be efficiently managed 
+by one server
+What should we do?
+• Different data on separate nodes, each of which 
+does its own reads and writes
+• Group data so that data that is accessed 
+together is stored together (aggregates comes 
+handy, isn’t it?)
+Sharding / Partitioning
+How to partition data (sharding strategies)?
+• Based on physical locations (when users from 
+different regions need different data)
+• Keep the cluster balanced (all nodes get equal 
+amounts of data)
+• Store the aggregates accessed in sequence (one 
+after another) clumped together (e.g. sorting 
+web addressed in reversed domain name order)
+Sharding / Partitioning
+• Sharding and performance (= the accomplishment of a given 
+task measured against preset known standards of accuracy, completeness, 
+cost, and speed)
+• Improve both read and write
+• Sharding and resilience (= ability of a system to absorb the 
+impact of the failure of one or more components or a significant disturbance in 
+its environment, and to still continue to provide an acceptable level of service)
+• No positive impact, rather decrease resilience
+• Sharding approaches
+• Born sharded
+• Start single-server and only use sharding once your load 
+projections clearly indicate that you are running out of space
+Replication
+Why replicate the data?
+• Improve resilience and availability of the system
+• Avoid loss of data
+What should we do?
+• Same data across multiple nodes, each of which 
+does its own reads and writes
+How to replicate the data
+• master-slave replication
+• Peer-to-peer replication
+Replication. Master-slave
+• The master is the authoritative source for the 
+data and is usually responsible for processing any 
+updates to that data. 
+• The other nodes are slaves, or secondaries. A 
+replication process synchronizes the slaves with 
+the master
+• Recommended for a read-intensive system
+• Read resilience – is improved
+• Application need to use different connections 
+for read / write
+• Read scalability
+• Speed-up recovery after master failure
+Replication. Master-slave
+Source: NoSQL Distilled, P. J. Sadalage, M. Fowler
+Replication. Master-slave
+• Replicating data comes with inconsistency
+• Different clients reading different slaves will 
+receive different data (e.g. a client cannot 
+read what it just wrote)
+• In case of master failure updates may be lost
+• Master 
+• Set manually (usually, in case of failure the 
+system cannot auto-appoint another master)
+• Auto appointed by the system (can handle 
+failure)
+• Master = single point of failure
+Replication. Peer-to-peer
+• All replicas 
+are equal
+• Scale-out 
+scalability
+• Resilience
+• Inconsistency 
+(write-write 
+conflicts)
+Source: NoSQL Distilled, P. J. Sadalage, M. Fowler
+Sharding and Replication
+Source: NoSQL Distilled, P. J. Sadalage, M. Fowler
+Sharding and Replication
+Source: NoSQL Distilled, P. J. Sadalage, M. Fowler
+Consistency
+Introduction to Consistency
+• Consistency in distributed systems is more complex than 
+consistency in centralized solutions
+• Maintaining consistency comes in two flavors
+• Pessimistic approach – prevents conflicts from occurring
+• Optimistic approach – detects conflicts and then takes 
+actions to fix them
+• Pessimistic concurrency often degrades the responsiveness 
+of the system and may lead to unwanted deadlocks
+• Trade-off between safety (consistency, lack of 
+errors/conflicts) and liveness (availability)
+Update Consistency
+• write-write conflict: two users (A and B) update the same 
+data item at the same time
+• Server will serialize the updates, so the update made by A will be a 
+lost update (B did not see A’s update before starting his own 
+because both started with the same initial state)
+• For Update Consistency most common pessimistic approach 
+is to use write locks: in order to change a value you need to acquire a lock, and 
+the system ensures that only one client can get a lock at a time. In this case, only A’s 
+update will succeed.
+• For Update Consistency most common optimistic approach 
+is to use conditional update: any client that does an update tests the value 
+just before updating it to see if it’s changed since his last read. E.g., A’s update would 
+succeed but B’s would fail. The error would let B know that he should look at the value 
+again and decide whether to attempt a further update.
+Update Consistency
+• Single server – consistent serialization of updates is easy to 
+achieve
+• Distributed peer-to-peer systems - two nodes may apply the 
+updates in different order resulting in different values in 
+each node
+• Sequential consistency = all nodes apply operations in the 
+same order
+• Replication increases the chance of write-write conflicts
+- Use a single node for writes makes it easier to maintain update 
+consistency
+• For Update Consistency another optimistic approach is to 
+save both updates and record that they’re in conflict (e.g. 
+as in distributed version control systems) => have to merge 
+the conflicting updates somehow: automatic or involve user
+Read Consistency
+• Update consistency does not guarantee read consistency
+• Inconsistent read / read-write conflict / logical consistency
+
+Read Consistency
+• Update consistency does not guarantee read consistency
+• Inconsistent read / read-write conflict / logical consistency
+ACID Transactions 
+In aggregate-ignorant systems
+(Relational, Graph)
+Read Consistency
+• Update consistency does not guarantee read consistency
+• Inconsistent read / read-write conflict / logical consistency
+Atomic update of a single 
+aggregate
+In aggregate-oriented systems
+(k/v, document, column family)
+Read Consistency
+• Inconsistency window = the length of time an inconsistency 
+is present in the database
+• Replication consistency = ensure that a data item has the 
+same value when read from different replicas
+• Eventually consistent =  at any time nodes may have 
+replication inconsistencies but, if there are no further 
+updates, eventually all nodes will be updated to the same 
+value
+• Stale data = out of date data
+Read Consistency – Replication Inconsistency
+
+Read Consistency
+• Replication can exacerbate a logical inconsistency by 
+lengthening its inconsistency window
+• Consistency guarantees - not global, per request: can use 
+weak consistency most of the time but request stronger 
+level when needed
+• Inconsistency window may cause issues with yourself when 
+reads are direct to another node than the one used for 
+write (read-your-writes inconsistency)
+Read Consistency
+• Read-your-writes consistency in eventually consistent 
+systems may be achieved through session consistency 
+(within a user’s session there is read-your-writes consistency)
+– Sticky session / session affinity = one session tied to one node
+• This impacts the load balancer job
+• Master-slave replication (write to master, read from slaves) is more 
+difficult to implement
+– Version stamps = every operation has a version stamp and the 
+server node must ensure that it has the updates that include the 
+request version stamps before answering
+Relaxing Consistency
+• For ACID transaction based systems there are different 
+isolation levels that allow lower consistency levels than 
+serialization one (e.g. read committed)
+• Brewer’s (CAP) Theorem: it is impossible for a distributed 
+computer system to simultaneously provide all three 
+requirements [Brewer, 2000]
+– Consistency: all nodes ‘see’ the same data at the same time
+– Availability: if you can talk to a node in the cluster, it can read and write data
+– Partition tolerance: the cluster can survive communication breakages in 
+the cluster that separate the cluster into multiple partitions unable to communicate 
+with each other (split brain)
+Eric Brewer, 2000, ACM Symposium on the Principles of Distributed Computing (PODC)
+Network partition
+
+Visual guide to NoSQL systems
+Source: Fiona Fernando. NoSQL? https://medium.com/@fio.july4/nosql-7e42a2bc9d9b
+Relaxing Consistency
+• CA system 
+– any single server system
+– Distributed system means that once a partition occurs then all 
+nodes will go down, which is difficult to achieve (how to detect the 
+partition in the first place?) => hence clusters ARE partition 
+tolerance => Need to trade off Consistency vs. Availability
+Consistency vs. Availability
+https://www.youtube.com/watch?v=ASiU89Gl0F0 
+BASE instead of ACID
+1. Basic Availability
+2. Soft-state
+3. Eventual consistency: informally guarantees that, if 
+no new updates are made to a given data item, 
+eventually all accesses to that item will return the last 
+updated value
+Durability
+Relaxing Durability
+Durability = data is never lost!
+Trade off durability for higher performance
+– In-memory database that only periodically flushes 
+data to disk
+– Examples: (i) storing user-session state in a Web 
+application, (ii) sensor data (non-durable writes)
+It should be possible to specify durability per 
+request so that clients can choose operations where 
+durability is mandatory
+Relaxing Durability. Replication durability
+A failure of replication durability occurs when a node 
+processes an update but fails before that update is replicated 
+to the other nodes.
+Example: if you have a master-slave distribution model where the slaves 
+appoint a new master automatically should the existing master fail. If a 
+master does fail, any writes not passed onto the replicas will effectively 
+become lost. Should the master come back online, those updates will 
+conflict with updates that have happened since. We think of this as a 
+durability problem because you think your update has succeeded since the 
+master acknowledged it, but a master node failure caused it to be lost.
+Replication durability can be improved by ensuring that the 
+master waits for some replicas to acknowledge the update 
+before the master acknowledges it to the client!
+Quorums
+Assume a peer-to-peer distributed system
+How many nodes are required to be involved in a request to 
+avoid inconsistencies?
+Write Quorum: W > N / 2
+• W – number of nodes acknowledging the write
+• N – replication factor
+How many nodes you need to contact to be sure you have the 
+most up-to-date change?
+Read Quorum: R + W > N
+• R – number of nodes that need to be contacted for a read
+Note: for a master-slave system only need to contact the 
+master for a successful write / read.
+Quorums
+Discussions:
+• Most guidelines recommend N = 3 for a good resilience
+•This allows a single node to fail while still maintaining 
+quora for reads and writes. 
+•If you have automatic rebalancing, it won’t take too 
+long for the cluster to create a third replica, so the 
+chances of losing a second replica before a replacement 
+comes up are slight
+• The number of nodes participating in a request can vary 
+with the operation
+•Critical write operations should increase W; Reads 
+tolerant to stale data may use smaller R
+•This enables developers / system architects to tweak 
+the system according to the specific requirements
+Consistency summary
+• Write-write conflicts occur when two clients try to write the same data at the 
+same time.
+• Read-write conflicts occur when one client reads inconsistent data in the middle of 
+another client’s write.
+• Pessimistic approaches lock data records to prevent conflicts. Optimistic 
+approaches detect conflicts and fix them.
+• Distributed systems see read-write conflicts due to some nodes having received 
+updates while other nodes have not. 
+• Eventual consistency means that at some point the system will become consistent 
+once all the writes have propagated to all the nodes.
+• Clients usually want read-your-writes consistency, which means a client can write 
+and then immediately read the new value. This can be difficult if the read and the 
+write happen on different nodes.
+• To get good consistency, you need to involve many nodes in data operations, but 
+this increases latency. So you often have to trade off consistency versus latency.
+• The CAP theorem states that if you get a network partition, you have to trade off 
+availability of data versus consistency.
+• Durability can also be traded off against latency, particularly if you want to survive 
+failures with replicated data.
+• You do not need to contact all replicants to preserve strong consistency with 
+replication; you just need a large enough quorum
+Bibliography
+Pramod J. Sadalage, Martin 
+Fowler. NoSQL Distilled. 
+Addison Wesley, 2012
+Chapters 4 – 5
+https://www.pdfdrive.com
+/nosql-distilled-
+e33411975.html
+http://martinfowler.com/n
+osql.html 

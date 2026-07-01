@@ -1,0 +1,419 @@
+Data Warehouses
+Daniel POP
+Week 3
+Introduction to Apache 
+Cassandra. Cassandra 
+Query Language
+NoSQL Data Models Classification
+Data 
+Size
+Data 
+Complexity
+Key-value DB
+(Wide) Column DB
+Document DB
+Graph DB
+Data model
+Apache Cassandra
+• http://cassandra.apache.org 
+• Apache Cassandra is an open source, distributed, decentralized, 
+elastically scalable, highly available, fault-tolerant, tuneably 
+consistent, row-oriented database. Cassandra bases its distribution 
+design on Amazon’s Dynamo and its data model on Google’s Bigtable, 
+with a query language similar to SQL. Created at Facebook, it now 
+powers cloud-scale applications across many industries (Jeff Carpenter 
+and Eben Hewitt, 2022)
+
+Apache Cassandra
+• Distributed – running on multiple machines
+• Decentralized – every node is identical => no single point of failure (server symmetry)
+– features a peer-to-peer architecture
+– Gossip protocol to maintain and keep in sync a list of dead/alive nodes
+– Simpler to use and maintain compared to primary/secondary architectures
+• Elastic Scalability – the cluster can seamlessly scale up/down by adding more machines 
+– Horizontal scalability – adding more machines that have all or some data on them so that no one machine has the 
+responsibility to serve requests
+• High Availability and Fault Tolerant
+– Availability = ability to fulfil requests
+– One can replace failed nodes with no downtime
+– One can replicate data to multiple data centres to offer improved local performance and prevent downtime
+Apache Cassandra
+• Tuneable Consistency - it allows you to easily decide the level of consistency you require, in 
+balance with the level of availability
+– Consistency = always returns the most recently written value
+– Eventual (weak) consistency = all updates will propagate throughout all the replicas in a distributed system, but 
+that this may take some time. Eventually, all replicas will be consistent
+– Tuneable Consistency - the client can control the number of replicas to block on for read/write operations
+• Row-Oriented - partitioned row store, in which data is stored in sparse multi-dimensional hash 
+tables
+– Sparse = for any given row you can have one or more columns, but each row doesn’t need to have all the same 
+columns as other rows like it (as in a relational model). 
+– Partitioned = each row has a unique partition key used to distribute the rows across multiple data stores
+– Somewhat confusingly, this type of data model is also frequently referred to as a wide column store
+– Another confusion schema-free model? In early versions, the original Bigtable model was adopted (schema-free 
+model) but later schema definition was introduced within Cassandra Query Language (CQL)
+• High Performance - was designed specifically from the ground up to take full advantage of 
+multiprocessor/multicore machines, and to run across many dozens of these machines housed in 
+multiple data centers; “In terms of scalability, there is a clear winner throughout our experiments. 
+Cassandra achieves the highest throughput for the maximum number of nodes in all experiments” (R. 
+Tilmann et. al "Solving Big Data Challenges for Enterprise Application Performance Management“, VLDB 2012)
+Apache Cassandra Timeline
+• 2007 - Originated at Facebook to solve inbox search problems
+• 2008 - Cassandra paper by A. Lakshman and P. Malik (Facebook)
+• 2008 – Source code released as an open-source Google Code project
+• 2009 – Moved to an Apache Incubator project
+• 2010 – Cassandra 0.6 voted as top-level project
+• 2010 – DataStax Inc. company was founded to provide paid/commercial 
+services (support/consultancy), enterprise distributions or integrations 
+with other technologies
+– 2020 DataStax AstraDB – DBaaS for Cassandra applications 
+– 2021 onwards, shift focus on streaming/vector databases and AI-enabled 
+platforms
+– 2025 acquired by IBM
+• 2011 - Cassandra 0.8 introduced Cassandra Query Language
+• 2016 – Cassandra 3.0 features a new storage engine
+• 2020 – Cassandra 4.0 
+• 2024 – Cassandra 5.0
+Usages
+• Large Deployments
+• Lots of Writes, Statistics and Analysis
+• Geographical distribution
+• Hybrid Cloud / Multi Cloud Deployments
+USE AVOID
+• Event logging
+• CMS
+• Blogging platforms
+• Web analytics
+• Expiring usage
+• When ACID transactions are a 
+must
+• Ad-hoc queries
+• Schema is not stable
+Comparison to relational databases
+Structure of data
+• Rows have similar structure, but not identical
+Query features
+• CQL similar syntax to SQL but limited due to 
+non-relational/distributed database constraints
+Consistency
+• Different levels (ONE/TWO/THREE, QUROM, 
+ALL) – can be set per read / write operation
+• Replication factor set at keyspace level
+Comparison to relational databases
+Transactions
+• Atomic at row level
+• External libraries (ZooKeeper) for multi 
+read/write transactions
+Scaling
+• Horizontal/elastic scaling supported
+Availability
+• High availability by design
+• Controlled by R + W > N
+Cassandra’s Data Model
+• Inspired by Google’s BigTable [Chang et al., 2006], but existed before in 
+relational landscape as well [Stonebraker et al., 2005]
+• Store groups of columns (column families) for all rows as the basic storage unit
+• Two-level aggregate structure:
+(1) row identifier - picking up on the aggregate of interest
+(2) column key - picking a column of the aggregate (row aggregate is itself 
+formed of a map of more detailed values)
+• Each column has to be part of a single column family, and the column acts as 
+unit for access, with the assumption that data for a particular column family 
+will be usually accessed together
+• Columns can be seamlessly added; you can model a list of items by making 
+each item a separate column
+• A column family may define a sort order for its columns, e.g. access orders by 
+their order key and access ranges of orders by their keys
+• Instead of storing NULLs for unknown values, Cassandra (wide-column stores in 
+general) doesn’t store the column at all for the record => saves space
+[Chang et al.] Bigtable: A Distributed Storage System for Structured Data, OSDI 2006,
+http://research.google.com/archive/bigtable-osdi06.pdf
+[Stonebraker et al.] C-Store: A Column-oriented DBMS, VLDB 2005, 
+https://people.csail.mit.edu/tdanford/6830papers/stonebraker-cstore.pdf 
+Cassandra’s Data Model
+• Column Family = Cassandra Table = logical division that associates similar data = 
+a container for an ordered collection of rows, each of which is itself an ordered 
+collection of columns
+• Rows are organised in partitions and assigned to nodes in a Cassandra cluster 
+according to the column(s) designated as the partition key
+• The ordering of data within a partition is determined by the clustering columns
+• Primary Key is composed of Partition Key (K) + Clustering Columns (C) and 
+cannot be changed after the table is created
+Cassandra’s Data Model
+Basic Cassandra data structures:
+1. The column = a name/value pair
+2. The row = a container for columns referenced by a primary key
+3. The partition = a group of related rows that are stored together on 
+the same nodes
+4. The table = a container for rows organized by partitions
+5. The keyspace = a container for tables (like a database in relational 
+model)
+6. The cluster = a container for keyspaces that spans one or more 
+nodes (like a database server in relational model)
+Cassandra’s Data Model. Skinny Rows
+CREATE TABLE Currencies
+( 
+   id int, 
+   business_date date, 
+   iso_code text
+   PRIMARY KEY (id, business_date) 
+); 
+id business_date iso_code
+1 1948-01-01 DEM
+1 1979-03-13 ECU
+1 1999-01-01 EUR
+2 1792-07-04 USD
+3 1952-01-28 ROL
+3 2005-07-01 RON
+RowKey: 1 
+ (cell=1948-01-01, value=DEM, timestamp=1370463146717000) 
+ (cell=1979-03-13, value=ECU, timestamp=1370463282090000)
+ (cell=1999-01-01, value=EUR, timestamp=1370463282093000) 
+RowKey: 2 
+ (cell=1792-07-04, value=USD, timestamp=1370463332361000)
+RowKey: 3 
+ (cell=1952-01-28, value=ROL, timestamp=1370463332365000) 
+ (cell=2005-07-01, value=RON, timestamp=1370463332368000) 
+https://www.datastax.com/dev/blog/does-cql-support-dynamic-columns-wide-rows
+https://stackoverflow.com/questions/44634953/cassandra-wide-row-dynamic-columns
+Skinny rows have few columns, with the same columns used across the many 
+different rows (a table describes a record type) 
+This is like tables of relational model
+Cassandra’s Data Model. Wide Rows
+CREATE TABLE Example
+( 
+   business_date date PRIMARY KEY, 
+   RON_rates map<text, float> 
+); 
+Business_date RON_rates
+2019-03-14 {‘EUR’: 4.7640, ‘USD’: 4.2131}
+2019-03-15 {‘EUR’: 4.7569, ‘USD’: 4.2031, 
+‘GBP’: 5.5734}
+RowKey: 2019-03-14
+ (column=RON_rates:EUR, value=4.7640, timestamp=1370463146717000) 
+ (column=RON_rates:USD, value=4.2131, timestamp=1370463146717000)
+RowKey: 2019-03-15 
+ (column=RON_rates:EUR, value=4.7569, timestamp=1370463332361000)
+ (column=RON_rates:EUR, value=4.2031, timestamp=1370463332361000)
+ (column=RON_rates:GBP, value=5.5734, timestamp=1370463332361000)
+https://www.datastax.com/dev/blog/does-cql-support-dynamic-columns-wide-rows
+https://stackoverflow.com/questions/44634953/cassandra-wide-row-dynamic-columns
+Wide rows have many columns (perhaps thousands), with rows having very 
+different columns. 
+A wide column models a list/set, with each column being one element in that 
+list/set, or a key-value map
+Cassandra’s Data Model. Columns
+DEF: A column is the most basic unit of data structure in the 
+Cassandra data model. 
+• A column contains a name and a value. 
+• Each value of a column need to be of a particular type, defined when you 
+create the column (using CREATE/ALTER TABLE command)
+• Each column has two additional attributes: timestamps and time to live.
+
+Cassandra’s Data Model. Columns
+• Each time Cassandra writes data, a timestamp, in microseconds, is 
+generated for each column value that is inserted or updated. 
+• Internally, Cassandra uses these timestamps for resolving any conflicting 
+changes that are made to the same value, in what is frequently referred to as 
+a last write wins approach
+• The function writetime(<column name>) returns the timestamp
+• Cannot use writetime function on primary key columns 
+• Use the optional USING TIMESTAMP option to manually set a timestamp; the 
+timestamp must be later than the current one, or the UPDATE will be ignored
+
+Cassandra’s Data Model. Columns
+• The time to live (or TTL) is a value that Cassandra stores for each column 
+value to indicate how long to keep the value
+• Built-in ability to expire data no longer need => useful to handle staging data 
+in data warehouses 
+• TTL value defaults to null, meaning that data that is written will not expire
+• The function TTL(<column name>) returns the TTL value
+• Use the optional USING TTL option on UPDATEs to manually set an 
+expiration time for a column value; 
+• If used on INSERTs then the entire row will expire
+• TTL is stored on a per-column level for nonprimary key columns. 
+• There is currently no mechanism for setting TTL at a row level directly after 
+the initial insert; 
+• There is no way to obtain 
+or set the TTL value of a 
+primary key column, and 
+the TTL can only be set 
+for a column when you 
+provide a value for the 
+column
+Cassandra Query Language
+• Introduced in Cassandra 0.8 to simplify the data model and streamline the usage 
+of Cassandra
+• Similar syntax to relational’s SQL
+• Data Definition Language (DDL) commands
+– CREATE / ALTER KEYSPACE / TABLE / etc. 
+• Data Manipulation Language (DML) commands
+– INSERT / UPDATE / DELETE tables 
+• Data Query Language (DQL) commands
+– Read (SELECT) the entire table or just specific columns/rows
+• NO JOIN! No Subqueries!
+• Supports a flexible set of data types, including simple types (character, 
+numeric, date/time), collections and user-defined types
+CQL Data Types. Numeric and Textual
+• tinyint - 8-bit signed integer (as 
+in Java)
+• smallint - 16-bit signed integer 
+(equivalent to a Java short)
+• int - 32-bit signed integer (as in 
+Java)
+• bigint - 64-bit signed long integer 
+(equivalent to a Java long)
+• varint - variable precision signed 
+integer (equivalent to 
+java.math.BigInteger)
+• float - 32-bit IEEE-754 floating 
+point (as in Java)
+• double - 64-bit IEEE-754 floating 
+point (as in Java)
+• decimal - variable precision 
+decimal (equivalent to 
+java.math.BigDecimal)
+• text, varchar - UTF-8 
+character string
+• ascii - ASCII character 
+string
+CQL Data Types. Time and Identity
+Time data types
+• timestamp - 64-bit signed long integer , 
+• date, time – date without a time and time of day without specific date
+• All time data types support ISO 8601 date formats for inputting/reading 
+values
+Identity data types
+• uuid - 128-bit Type 4 UUID, which is entirely based on random numbers (e.g. 
+1a6300ca-0572-4736-a393-c0b7229e193e)
+• Use uuid() function to obtain a type 4 UUID
+• timeuuid - 128-bit Type 1 UUID, which is based on the MAC address of the 
+computer, the system time, and a sequence number used to prevent 
+duplicates
+• Use now(), dateOf(), or unixTimestampOf() functions to work with 
+this datatype
+CQL Data Types. Other Simple Data Types
+• boolean – a simple true/false value, 
+• blob – binary large object = array of bytes; it is useful for storing media and 
+other binary files
+• inet – IPv4 or IPv6 internet addresses
+• counter – 64-bit signed integer, whose value cannot be set directly, but only 
+incremented or decremented in a race-free way across data centres!
+• Cannot be part of primary key
+• If used, all non-primary key columns must of type counter
+• Used to track statistics (e.g., number of page views)
+CQL Data Types. Collections
+• set – stores an unordered collection of 
+elements, but are returned in sorted order; 
+• elements can be simple type values, 
+user defined values or other collections; 
+• insert/delete/update items without 
+having to read the contents first 
+• list – stores an ordered list of elements
+• by default, elements are stored in the 
+insertion (natural) order
+• because a list stores values according to 
+position, there is the potential that 
+updating / deleting a specific item in a 
+list could require Cassandra to read the 
+entire list, perform the requested 
+operation, and write out the entire list 
+again => more expensive than set opers.
+• map – a collection of key-value pairs
+
+CQL Data Types. Frozen Collections
+• Nested collection is serialized as a single object
+=> not possible to access individual attributes/elements of a nested collection 
+=> entire collection must be read/write in its entirety (Cassandra < 2.2)
+• frozen collection – Cassandra will store the value as a blob of binary data
+• Can use a collection as primary key if it is frozen
+CQL Data Types. Tuples. User-defined Types
+• tuple<T1, …, Tn> – fixed-length set 
+of values of various types
+• No way to update individual fields 
+of a tuple
+• Own (user-defined) types (UDT) to 
+extend the type system
+• Scoped by the keyspace where defined
+• Read/write instances of UDT using JSON 
+like notation
+
+CQL Data Definition Language
+• CREATE KEYSPACE – creates a keyspace
+• replication strategy
+• NetworkTopologyStrategy – production-ready strategy that 
+considers the datacenter layout and allows setting replication 
+factor at data-centre level
+• SimpleStrategy
+• durable_writes – use commit log for updates
+• ALTER KEYSPACE - modifies the options of a keyspace
+• set the replication_factor to 0 to exclude a datacenter
+• USE - changes the current keyspace to the specified keyspace
+• DROP KEYSPACE -  immediate, irreversible removal of that keyspace, 
+including all the tables, user-defined types, user-defined functions, and all 
+the data contained in those tables
+CQL Data Definition Language
+• CREATE TABLE – creates a table
+• ALTER TABLE - modifies the structure of a table
+• ADD / DROP / RENAME / ALTER columns
+• Non primary key columns cannot be renamed
+• DROP TABLE -  immediate, irreversible removes a table, including the data 
+contained in it
+• TRUNCATE TABLE -  permanently removes all existing data from the table, 
+but without removing the table itself
+CREATE TABLE uvt.papers 
+(
+    title text,
+    publication_year int,
+    authors frozen<list<text>>,
+    PRIMARY KEY ((publication_year), authors, title)
+) WITH CLUSTERING ORDER BY (authors ASC, title ASC);
+CQL. Data Manipulation Language
+• INSERT – inserts data in a table
+• UPDATE – updates one or more columns for a given row in a table
+• all updates within the same partition key are applied atomically and in isolation
+• DELETE – deletes one or more rows from a table
+• In UPDATE, For INSERT and UPDATE commands, all of the primary key columns must be 
+specified using the WHERE clause in order to identify the specific row that is affected. 
+• While you do need to provide a value for each primary key column when you add a new 
+row to the table, you are not required to provide values for non primary key columns
+• INSERT / UPDATE works in the same way, if record does not exist it inserts it, if exists 
+will update it; this is referred as upsert
+• DELETE can operate in terms of one or more rows within a partition, an entire partition, 
+or even multiple partitions by using the WHERE and IN clauses
+CQL. Data Manipulation Language
+• BATCH – multiple INSERT / UPDATE / DELETE can be executed in a single 
+statement
+• All updates belonging to a given partition are performed in isolation
+• All operations in the batch are performed as logged, to ensure all mutations 
+eventually complete
+• If a timestamp is not specified for each operation, then all operations will be 
+applied with the same timestamp
+• Batches are not a full analogous of SQL transactions
+CQL. Data Manipulation Language
+• SELECT – queries data from a table
+• Operates in terms of one or more rows within a partition or, an entire partition, by 
+using the WHERE and IN clauses.
+•  CQL only allows select queries that don’t involve a full scan of all partitions
+• ALLOW FILTERING executes a full scan => query performance is unpredictable => 
+avoided in production env.
+• WHERE clause specifies a relationship for PRIMARY KEY columns, or a column that has a 
+secondary index defined; on PARTITION KEY columns, only equality is allowed; use 
+TOKEN clause to query for partition key non-equalities
+• JOINs or sub-queries are not supported
+• Every top-level selector can also be aliased (using AS)
+• The relationship for clustering columns must specify a contiguous set of rows to order
+• GROUP BY - rows can be grouped at the partition key or clustering column level => it 
+accepts only PK columns; aggregate functions (count, sume etc) will produce a separate 
+value for each group
+Bibliography
+NoSQL Distilled 
+by Pramod J. Sadalage and Martin Fowler, Addison Wesley, 2012
+Chapter 10
+Cassandra: The Definitive Guide
+by Jeff Carpenter and Eben Hewitt
+O’Reilly, 2022 
+Chapters 1, 2, 4
+The Cassandra Query Language (CQL) | Apache 
+Cassandra Documentation
+

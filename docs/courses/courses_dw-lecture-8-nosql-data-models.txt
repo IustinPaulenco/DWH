@@ -1,0 +1,319 @@
+Data Warehouses
+Daniel POP
+Week 8
+Introduction to NoSQL 
+Database Management 
+Systems. Data Models
+Unstructured data explosition
+Source: Cprime Big Data Article
+Source: Why you should study big data
+Semi-structured data examples
+
+Un-structured data examples
+
+NoSQL (Not Only SQL) Characteristics
+
+NoSQL (Not Only SQL) Characteristics
+• Not based on relational model, not using SQL
+• No fixed schema, new attributes can be added to 
+data items at any time (schema-less)
+• Designed for distributed, large clusters (scale-
+out), including support for distributed processing 
+(MapReduce)
+• Data-model specific query languages
+• BASE instead of ACID
+NoSQL: classification and usage pattern
+Data 
+Size
+Data 
+Complexity
+Key-value DB
+(Wide) Column DB
+Document DB
+Graph DB
+Data model
+NoSQL very brief history
+• Carlo Strozzi (1998) – to name his lightweight, open-source, 
+relational database, but without SQL interface
+• Johan Oskarsson and Eric Evans (2009) – meetup on distributed 
+structured data storage; they used #nosql as Twitter hashtag 
+for this
+• Google Bigtable (2006)
+• Amazon DynamoDB (2007)
+• Berkley DB (part of BSD Unix) (1991)
+• Used on large scale at Amazon, Facebook, Google, Twitter etc.
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+Trends
+Source: http://db-engines.com/en/ranking_trend 
+
+NoSQL (Not Only SQL) Characteristics
+
+Data Models
+• A data model (sometimes referred to as meta model) is the model through 
+which we perceive and manipulate data in the database.
+• This is distinct from the storage model, which describes how the database 
+stores and manipulates the data internally. 
+• This is distinct from the conceptual / logical model of the application, which 
+decribes the concepts (e.g. properties_for_rent, owners, customers etc)
+• Relational Data Model
+• Relations (tables)
+• Attributes (columns)
+• Tuples (rows)
+• Relationships (PKs, FKs)
+• Non-Relational Data Model
+• Key-value
+• Document
+• Column-family
+• Graph
+Aggregate Data Models
+Aggregate Data Models
+• Need to operate on data in units with a more 
+complex structure than a set of tuples => nested 
+data
+• Aggregate – origins in Domain-Driven Design [DDD]
+• Aggregate = a collection of related objects that 
+we wish to treat as a unit of data manipulation 
+and management of consistency
+• Operations (create/read/update/delete) against 
+the data storage are performed in terms of 
+aggregates
+• Aggregate – the unit for replication and partioning
+[DDD] Evans, Eric. Domain-Driven Design. Addison-Wesley. 2004. ISBN 0321125215
+Aggregate Data Models. Examples
+Relational model for an e-commerce application [Source: NoSQL Distilled]
+Aggregate Data Models. Examples
+Aggregate-oriented model for an e-commerce application [Source: NoSQL Distilled]
+
+Aggregate Data Models. Exercise
+EXERCISE: Design the aggregate boundaries differently, putting all the 
+orders for a customer into the customer aggregate
+Consequences of Aggregate Data Models (I)
+An aggregate structure may help with some data interactions but be an 
+obstacle for others. Think about how the data is accessed by the 
+application and design the aggregates in such a way to optimise the 
+data access patterns.
+An aggregate-ignorant model allows you to easily look at the data in 
+different ways, so it is a better choice when you don’t have a primary 
+structure for manipulating your data. Aggregate ignorant models: 
+Relational model, Graph model.
+Aggregate orientation greatly helps with running on a cluster, where we 
+need to minimize how many nodes get queried when gathering data. By 
+explicitly including aggregates, we give the database important 
+information about which bits of data will be manipulated together , and 
+thus should live on the same node.
+Consequences of Aggregate Data Models (II)
+• Aggregate-ignorant systems support ACID transactions
+• Atomic
+• Consistent
+• Isolated
+• Durable
+• Aggregate-oriented doesn’t support ACID transactions,
+• they support atomic manipulation of an aggregate
+• if we need to manipulate multiple aggregates in an atomic way, 
+we have to manage that ourselves in the application code
+Key-value vs. Document Data Models
+Key-value Document
+Aggregates with each aggregate 
+having a key that’s used to get the 
+data
+Aggregates with each aggregate 
+having a key that’s used to get the 
+data
+Aggregate is opaque to the database Database is able to see a structure in 
+the aggregate
+Only access an aggregate by lookup 
+based on its key (* , **)
+Database can create indexes based 
+on the fields of the aggregate => 
+query based on fields (***)
+Store all key-value pairs together in a 
+single namespace, which is analogous 
+to a relational schema => impact on 
+search performance and returned 
+results
+Organize documents into groups 
+called collections, which are 
+analogous to the tables in relational 
+databases => impact on search 
+performance and returned results
+* some k/v dbs (Riak) support metadata for indexing purposes
+** Searching on aggregates achieved through Solr integration
+*** Using indexes - trade-off between write vs. search performance
+Column-family Data Model
+• Inspired by Google’s BigTable [Chang et al.], but existed before that in 
+SQL/relational landscape [Stonebraker et al.]
+• Store groups of columns (column families) for all rows as the basic 
+storage unit
+• Two-level aggregate structure:
+(1) row identifier picking up on the aggregate of interest
+(2) column key picking a column of the aggregate (row aggregate is 
+itself formed of a map of more detailed values)
+• Each column has to be part of a single column family, and the column 
+acts as unit for access, with the assumption that data for a particular 
+column family will be usually accessed together
+• You may think of a row as the join of records in all column families
+• Columns can be added freely, you can model a list of items by making 
+each item a separate column
+• In wide column families, a column family may define a sort order for its 
+columns. e.g.: access orders by their order key and access ranges of 
+orders by their keys (useful if order key is concatenation of date + 
+internal counter , such as 20190310-1001)
+Graph Databases
+• Small records with complex interconnections
+• Query example: find the books in the Databases category that are 
+written by someone whom a friend of mine likes
+• Traversal along the relationships are very cheap
+• FlockDB
+• Neo4J – attach Java 
+objects to 
+nodes/edges
+• Infinite Graph – 
+stores Java objects, 
+which are subtypes 
+of its built-in types, 
+as nodes and edges
+• Indexed by attributes to support 
+initial node lookup
+• Single Server
+• Support ACID
+• Work best for data that has 
+complex relationship structures.
+Relationships
+• In general, NoSQL database are blind when it comes to relationships
+• Workarounds
+• Riak, although a k/v store, allows you to put link information in 
+metadata, supporting partial retrieval and link-walking 
+capability
+• Document oriented - make the content of the aggregate 
+available to the database to form indexes and queries; 
+• MongoDb’s $lookup, $graphLookup
+• Handling of updates / deletes
+Schemaless Databases
+• Common characteristic of all NoSQL
+• Schemaless vs. Fixed-schema models
+• Freedom
+• Flexibility
+• Promotes nonuniform data
+• Implicit schema is a set of assumptions about the data’s structure in 
+the code that manipulates the data
+ understanding the data requires understanding the app. code
+ database cannot validate the data
+ database cannot make assumptions on data to store it efficiently
+• In order to reduce the problems that appear with data access, 
+applications usually provides a data access layer being used by all data 
+consumers
+• Lesson: nonuniformity in your data is a good reason to favor a 
+schemaless database
+• Anyway, schemaless models are not spared of migration issues
+Materialized Views
+• Materialized views = pre-computed and cached queries
+• They help with queries that would not fit well with the aggregate 
+structure and require access to, potentially, all the records of the 
+store
+• NoSQL databases create materialized views using a map-reduce 
+computation
+• Eager strategy – the view is updated at every aggregate update 
+operation
+• Run batch jobs to update the materialized views at regular intervals
+• Materialized Views can be used within the same aggregate (e.g. order 
+history) => MV is updated in the same atomic operation
+Modelling for Key-Value Stores
+The application can read the 
+customer’s information and all 
+the related data by using the 
+key.
+If the requirements are to read 
+the orders or the products sold 
+in each order, the whole object 
+has to be read and then parsed 
+on the client side to build the 
+results.
+Query K/V Stores
+
+Modelling for Document Stores
+Customer and Order objects reference each 
+other.
+Using aggregates this way allows for read 
+optimization, but we have to push the 
+orderId reference into Customer every time 
+with a new Order.
+Aggregates can also be used to obtain 
+analytics; for example, an aggregate update 
+may fill in information on which Orders have 
+a given Product in them.
+Query by attributes inside the document 
+(e.g. Find all orders that include the NoSQL 
+Distilled book).
+The decision to create an aggregate of items 
+and orders they belong to is not based on 
+the database’s query capability but on the 
+read optimization desired by the 
+application.
+
+Modelling for Column-Families Stores
+Columns are being ordered => store 
+most used information first
+The general rule is to make it easy to 
+query and de-normalize the data during 
+write.
+The reference to all the orders placed 
+by the customer are stored in the 
+Customer column family. Similar other 
+denormalizations are generally done so 
+that query (read) performance is 
+improved.
+
+Modelling for Graph Stores
+All objects as nodes and relations 
+within them as relationships; these 
+relationships have types and directional 
+significance.
+The relationship names let you traverse 
+the graph (e.g. Find all the Customers 
+who PURCHASED a product with the 
+name NoSQL Distilled). All we need to 
+do is query for the product node NoSQL 
+Distilled and look for all the Customers 
+with the incoming PURCHASED 
+relationship.
+
+Modelling for Data Access
+1) Aggregate-oriented databases make inter-aggregate 
+relationships more difficult to handle than intra-
+aggregate relationships.
+2) When modeling data aggregates we need to consider how 
+the data is going to be read.
+3) Schemaless databases allow you to freely add fields to 
+records, but there is usually an implicit schema expected 
+by users of the data.
+4) Aggregate-oriented databases often compute 
+materialized views (using map-reduce) to provide data 
+organized differently from their primary aggregates.
+5) Denormalization is your best friend
+Bibliography
+Pramod J. Sadalage, Martin 
+Fowler. NoSQL Distilled. 
+Addison Wesley, 2012
+Chapters 1 – 3
+https://www.pdfdrive.com
+/nosql-distilled-
+e33411975.html
+http://martinfowler.com/n
+osql.html 

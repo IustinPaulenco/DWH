@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Assets{% endblock %}
+{% block content %}
+<h1>Assets <span class="tag">Q1 · Q2</span></h1>
+<p class="sub">Financial instruments in the warehouse. Click an id to see its versioned details.</p>
+
+<div class="panel">
+  <div class="row">
+    <div class="field">
+      <label>Page size</label>
+      <select id="limit"><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
+    </div>
+    <button id="reload">Reload</button>
+  </div>
+
+  <table style="margin-top:16px">
+    <thead><tr><th>Asset id</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty" hidden>No assets. Run <code>python run_ingest.py</code> first.</div>
+
+  <div class="pager">
+    <button class="ghost" id="prev">‹ Prev</button>
+    <span class="muted mono" id="range"></span>
+    <button class="ghost" id="next">Next ›</button>
+  </div>
+</div>
+
+<div class="panel" id="detailPanel" hidden>
+  <h1 style="font-size:16px">Detail <span class="muted mono" id="detailId"></span> <span class="tag">Q2</span></h1>
+  <p class="hint">Newest version first. Each row is an immutable temporal version.</p>
+  <div id="detail"></div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+let offset = 0;
+
+function limit() { return parseInt(document.getElementById("limit").value, 10); }
+
+async function load() {
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  const ids = await getJSON(`${API}/assets?offset=${offset}&limit=${limit()}`);
+  document.getElementById("empty").hidden = ids.length > 0 || offset > 0;
+  for (const id of ids) {
+    const link = el("a", { href: "#" }, id);
+    link.onclick = (e) => { e.preventDefault(); showDetail(id); };
+    rows.append(el("tr", {}, el("td", { class: "mono" }, link), el("td", {})));
+  }
+  document.getElementById("range").textContent = `${offset + 1}–${offset + ids.length}`;
+  document.getElementById("prev").disabled = offset === 0;
+  document.getElementById("next").disabled = ids.length < limit();
+}
+
+async function showDetail(id) {
+  document.getElementById("detailPanel").hidden = false;
+  document.getElementById("detailId").textContent = id;
+  const box = document.getElementById("detail");
+  box.innerHTML = "loading…";
+  try {
+    const versions = await getJSON(`${API}/assets/${id}`);
+    box.innerHTML = "";
+    const t = el("table", {});
+    t.append(el("thead", {}, el("tr", {},
+      el("th", {}, "System time"), el("th", {}, "Class"),
+      el("th", {}, "Symbol"), el("th", {}, "Region"), el("th", {}, "Deleted"),
+      el("th", {}, "Attributes"))));
+    const tb = el("tbody", {});
+    for (const v of versions) {
+      tb.append(el("tr", {},
+        el("td", { class: "mono" }, v.system_time || "—"),
+        el("td", {}, v.assetClass || "—"),
+        el("td", {}, v.symbol || "—"),
+        el("td", {}, v.region || "—"),
+        el("td", {}, v.isDeleted ? "yes" : "no"),
+        el("td", { class: "mono" }, JSON.stringify(v.attributes || {}))));
+    }
+    t.append(tb);
+    box.append(t);
+  } catch (e) { box.innerHTML = `<span class="error">${e.message}</span>`; }
+  document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth" });
+}
+
+document.getElementById("next").onclick = () => { offset += limit(); load(); };
+document.getElementById("prev").onclick = () => { offset = Math.max(0, offset - limit()); load(); };
+document.getElementById("reload").onclick = () => { offset = 0; load(); };
+document.getElementById("limit").onchange = () => { offset = 0; load(); };
+load();
+</script>
+{% endblock %}

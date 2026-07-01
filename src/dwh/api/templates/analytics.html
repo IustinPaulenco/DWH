@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Analytics{% endblock %}
+{% block content %}
+<h1>Spark Analytics <span class="tag">Lab 7</span></h1>
+<p class="sub">Results computed by the Apache Spark jobs and written back to the warehouse.</p>
+
+<div class="panel">
+  <h1 style="font-size:16px">Yearly aggregation <span class="muted">→ totals</span></h1>
+  <p class="hint">Use case A: grouped by asset, source and year (count / min / max / avg price).</p>
+  <table style="margin-top:12px">
+    <thead><tr>
+      <th>Asset</th><th>Source</th><th>Year</th>
+      <th class="num">Count</th><th class="num">Min</th><th class="num">Max</th><th class="num">Avg</th>
+    </tr></thead>
+    <tbody id="totals"></tbody>
+  </table>
+  <div id="totalsEmpty" class="empty" hidden>
+    No aggregation yet. Run <code>python run_analytics.py aggregate</code>.
+  </div>
+</div>
+
+<div class="panel">
+  <h1 style="font-size:16px">Regression forecast <span class="muted">→ regression_results</span></h1>
+  <p class="hint">Use case B: next-day price predicted from price lags (Spark MLlib linear regression).</p>
+  <div id="chart"></div>
+  <table style="margin-top:12px">
+    <thead><tr><th>Business date</th><th class="num">Actual</th><th class="num">Predicted</th><th class="num">Error %</th></tr></thead>
+    <tbody id="reg"></tbody>
+  </table>
+  <div id="regEmpty" class="empty" hidden>
+    No predictions yet. Run <code>python run_analytics.py regression &lt;assetId&gt; &lt;dataSourceId&gt;</code>.
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+async function loadTotals() {
+  const rows = await getJSON(API + "/analytics/totals");
+  const tb = document.getElementById("totals");
+  document.getElementById("totalsEmpty").hidden = rows.length > 0;
+  for (const r of rows) {
+    tb.append(el("tr", {},
+      el("td", { class: "mono" }, r.asset_id),
+      el("td", { class: "mono" }, r.data_source_id),
+      el("td", {}, String(r.business_year)),
+      el("td", { class: "num" }, fmt(r.count)),
+      el("td", { class: "num" }, fmt(r.min_price)),
+      el("td", { class: "num" }, fmt(r.max_price)),
+      el("td", { class: "num" }, fmt(r.avg_price))));
+  }
+}
+
+async function loadRegression() {
+  const rows = await getJSON(API + "/analytics/regression");
+  document.getElementById("regEmpty").hidden = rows.length > 0;
+  const tb = document.getElementById("reg");
+  for (const r of rows) {
+    const actual = r.label, pred = r.prediction;
+    const err = actual ? ((pred - actual) / actual) * 100 : 0;
+    tb.append(el("tr", {},
+      el("td", { class: "mono" }, (r.business_date || "").slice(0, 10)),
+      el("td", { class: "num" }, fmt(actual)),
+      el("td", { class: "num" }, fmt(pred)),
+      el("td", { class: "num" }, err.toFixed(2) + "%")));
+  }
+  if (rows.length) drawChart(rows);
+}
+
+function drawChart(rows) {
+  // simple svg line chart: actual (dark) vs predicted (green)
+  const W = 900, H = 260, pad = 40;
+  const xs = rows.map((_, i) => i);
+  const vals = rows.flatMap((r) => [r.label, r.prediction]).filter((v) => v != null);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const px = (i) => pad + (i / (rows.length - 1 || 1)) * (W - 2 * pad);
+  const py = (v) => H - pad - ((v - lo) / (hi - lo || 1)) * (H - 2 * pad);
+  const line = (key, color) =>
+    `<polyline fill="none" stroke="${color}" stroke-width="1.6" points="${
+      rows.map((r, i) => `${px(i)},${py(r[key])}`).join(" ")
+    }"/>`;
+  document.getElementById("chart").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;border:1px solid var(--border);border-radius:8px;background:#fff">
+      ${line("label", "#1a1d23")}
+      ${line("prediction", "#0b8f56")}
+      <text x="${pad}" y="16" font-size="12" fill="#767c88">
+        ${fmt(hi)} … ${fmt(lo)} &nbsp;—&nbsp; actual (dark) vs predicted (green)
+      </text>
+    </svg>`;
+}
+
+loadTotals().catch((e) => { document.getElementById("totals").innerHTML = `<tr><td class="error">${e.message}</td></tr>`; });
+loadRegression().catch((e) => { document.getElementById("reg").innerHTML = `<tr><td class="error">${e.message}</td></tr>`; });
+</script>
+{% endblock %}

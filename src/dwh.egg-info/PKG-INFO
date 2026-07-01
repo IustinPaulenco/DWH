@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: dwh
+Version: 0.1.0
+Summary: Acme Ltd — Data Warehouse for Financial Markets Data
+Requires-Python: >=3.12
+Requires-Dist: pymongo>=4.8
+Requires-Dist: python-dotenv>=1.0
+Requires-Dist: flask>=3.0
+Requires-Dist: requests>=2.31
+Provides-Extra: analytics
+Requires-Dist: pyspark>=3.5; extra == "analytics"
+Provides-Extra: llm
+Requires-Dist: mcp>=1.2; extra == "llm"
+Requires-Dist: ollama>=0.4; extra == "llm"
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: mongomock>=4.1; extra == "dev"
+Requires-Dist: responses>=0.25; extra == "dev"

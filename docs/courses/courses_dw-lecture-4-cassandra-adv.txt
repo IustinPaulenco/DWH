@@ -1,0 +1,344 @@
+Data Warehouses
+Daniel POP
+Week 4
+Apache Cassandra
+Data Centres and Racks
+Rack - a logical set of nodes in close proximity to each other , perhaps on 
+physical machines in a single rack of equipment.
+Data Centre – a logical set of racks, perhaps located in the same building and 
+connected by reliable network.
+Cassandra leverages the 
+information you provide 
+about your cluster’s 
+topology to determine 
+where to store data, and 
+how to route queries 
+efficiently.
+Cassandra stores copies of your data in the data centers you request to 
+maximize availability and partition tolerance, while preferring to route 
+queries to nodes in the local data center to maximize performance.
+Gossip and Failure Detection
+• To support decentralization and partition tolerance, Cassandra uses a 
+gossip protocol that allows each node to keep track of state 
+information about the other nodes in the cluster. 
+• The gossiper runs every second on a timer
+– Choose a random node in the cluster and initialize a gossip session with it, each 
+round of gossip requiring 3 messages
+– If gossiper determines that the other node is dead, it marks the node dead in the 
+local list
+• Phi Accrual Failure Detection – robust algorithm for failure detection
+– Phi = level of “suspicion” regarding how confident it is that a node is failed
+Snitchers
+Snitch provides information about your network topology so that 
+Cassandra can efficiently route requests. The snitch will figure out where 
+nodes are in relation to other nodes. It will determine relative host 
+proximity for each node in a cluster, which is used to determine which 
+nodes to read and write from.
+• Static snitching
+– SimpleSnitch – not rack aware
+– PropertyFileSnitch – manually defined topology in property file
+– GossipingPropertyFileSnitch – nodes exchange info about dc/rack with other nodes 
+via gossip
+– RackInferringSnitch – topology inferred based on IP addresses
+• Dynamic snitching (DynamicEndpointSnitch) – wrapper for selected snitch 
+to select the best performing nodes for queries; badness threshold 
+(default 0.1) used to change the preferred node
+• Additional snitchers exist for Cloud deployments (AWS, GCP etc.)
+Rings and Tokens
+• Token Range – 
+range of data 
+assigned to one 
+node
+• Data is assigned to 
+nodes by using a 
+hash function to 
+calculate a token 
+for the partition 
+key (token() 
+function returns the 
+value of the token 
+corresponding to a 
+particular partition 
+key)
+• Virtual Nodes (vnodes) – each physical node is assigned multiple (by 
+default 256, but configurable) token ranges, known as vnodes; 
+Cassandra automatically computes token ranges per node
+Partitioners
+Murmur3Partitioner – default partitioner that generates 64-bit hashes; a 
+customer partitioner can be plugged-in
+Data Replication
+• Cassandra replicates data across nodes in a manner transparent to the 
+user, and the replication factor is the number of nodes in your cluster 
+that will receive copies (replicas) of the same data.
+• The first replica is the node the claims the ownership of the token
+• Remaining replicas are placed according to replication strategy
+• Replication strategies
+• SimpleStrategy – places replicas at consecutive nodes around the 
+ring, starting with the node indicated by the partitioner
+• NetworkTopologyStrategy – in a data center allocates replicas to 
+different racks in order to maximize the availability; replication 
+factor can be defined per data centre in this strategy
+• Replication factor and Replication strategy are set at keyspace level
+Consistency Levels
+11
+• Specify a consistency 
+level on each read or 
+write query that 
+indicates how much 
+consistency you 
+require
+• Strong consistency can 
+be achieved if            
+R + W > RF
+• The recommended 
+way to achieve strong 
+consistency is to 
+read/write using 
+QUORUM 
+(LOCAL_QUORUM) 
+RF – replication factor, R – read replica count, W – write replica count
+
+Queries and Coordinator Nodes
+12
+• Write -  the coordinator node contacts all replicas, as determined by the consistency 
+level and replication factor, and considers the write successful when a number of 
+replicas, commensurate with the consistency level, acknowledge the write.
+• Read - the coordinator contacts enough replicas to ensure the required consistency 
+level is met, and returns the data to the client
+Handling Failures
+13
+• Hinted Handoff – if in a write operation, a replica node is not 
+available then the coordinator creates a hint for the failed node and 
+will re-contact the nodes to send the data when the failed nodes is 
+back
+• Excepting ANY consistency level, hints don’t count as successful writes
+• Hints are stored for a limited time window in order to avoid flooding the 
+recovering nodes
+• Replica synchronization is supported by:
+• Anti-entropy protocol – kind of gossip protocol for repairing 
+replicated data; they compare replicas of data and reconcile the 
+differences; this is run manually by db admins
+• Read Repair – when Cassandra reds data from multiple replicas to 
+achieve read consistency and an insufficient nodes have the latest 
+value then it immediately performs a read repair to update 
+outdated replicas
+• Merkle Tree (Hash trees) – a compacted, short-lived, hash representation of the data 
+from a table that is used to compare data from different nodes
+Lightweight Transactions and Paxos
+15
+Lightweight transactions occurs when DML statements include CAS (Compare 
+And Set) clauses (e.g. INSERT … IF NOT EXIST, or UPDATE … IF 
+<condition>)
+The LWT are used to ensure linearizable consistency, or in ACID terms, a 
+serial isolation level
+For example, suppose that an application allows users to register new 
+accounts. Without linearizable consistency, the application has no way to make 
+sure it allows exactly one user to claim a given account. This may raise a race 
+condition analogous to two threads attempting to insert into a non-concurrent 
+map: even if one checks for existence of a value before performing the insert 
+in one thread, there is no guarantee that no other thread inserts the same 
+value after the check (read) but before the insertion (write).
+Lightweight Transactions and Paxos
+16
+Paxos consensus protocol has two stages:
+1 prepare/promise -  Any node may propose a value; we call that 
+node the leader. (Note that many nodes may attempt to act as leaders 
+simultaneously! This is not a "master" role.) The leader picks a ballot and 
+sends it to the participating replicas. If the ballot is the highest a replica 
+has seen, it promises to not accept any proposals associated with any 
+earlier ballot. Along with that promise, it includes the most recent 
+proposal it has already received.
+2 propose/accept - If a majority of the nodes promise to accept the 
+leader's proposal, it may proceed to the actual proposal, but with the 
+wrinkle that if a majority of replicas included an earlier proposal with 
+their promise, then that is the value the leader must propose. 
+Conceptually, if a leader interrupts an earlier leader, it must first finish 
+that leader's proposal before proceeding with its own, thus giving us our 
+desired linearizable behaviour.
+Cassandra implementation extends Paxos with 2 additional stages  
+1 prepare/promise
+2 read/results
+3 propose/accept
+4 commit/ack
+ four round-trips between the 
+coordinator node and replicas 
+ very expensive
+Cassandra Node Structure
+17
+• From Cassandra 2.1 some memtable data have been moved to native memory for increased 
+stability and performance (options to specify the amount of on-heap and native memory available)
+• SSTables are compressed
+Handling Writes
+1. Writes first to the commit log file on disk (append only) => ensures 
+durability
+2. Updates the memtable in memory
+3. Replies to the user
+4. When the memtable is full, flushes it to the disk (SSTable) in a non-blocking 
+way
+• Each commit log maintains an internal bit flag to indicate whether it needs 
+flushing
+• If there are multiple values at different timestamps for one cell then the last 
+write wins
+• Once flushed to disk the memtable cannot be changes (immutable)
+• Multiple Memtables may exist for one table (one current + others waiting for 
+flushing)
+• All write operations (Commit Log / SSTable) are sequential for an increased 
+performance 
+– Compactions => clears the data (writes a new SSTable and deletes old 
+files)
+Handling Deletes
+• To prevent deleted data from being reintroduced when faulty nodes 
+are “resurrected”, Cassandra uses tombstone = a marker that is kept 
+to indicate data that has been deleted.
+• On a delete operation, the data is not immediately deleted, instead, 
+it’s treated as an update operation that places a tombstone on the 
+value
+• Tombstones are removed during compactions
+• Tombstones are removed when older than 10 days (configurable per 
+table)
+Compaction
+• In order to support fast read performance and clean stale data value, periodic 
+compaction of SSTables is performed => free-up space
+• During compaction, the data in SSTables is merged: the keys are merged, 
+columns are combined, obsolete values are discarded, and a new index is 
+created
+• If a key is frequently mutated, it’s very likely that the mutations will all end 
+up in flushed SSTables. Compacting them prevents the database from having 
+to perform a seek to pull the data from each SSTable in order to locate the 
+current value of each column requested in a read request
+• Compaction strategies
+– SizeTieredCompactionStrategy
+– LeveledCompactionStrategy
+– TimeWindowCompactionStrategy
+Log-Structured Merge-Tree – 
+data structure used to design 
+the Cassandra storage engine
+Handling Reads
+• Coordinated reads - a client asks any node about data (coordinator node), 
+which in turn asks all the nodes and receives the data from the one that owns 
+it
+• Cassandra selects a single replica to query for the full object, and asks 
+additional replicas for hash values in order to ensure the latest version of the 
+requested data is returned
+• Read both SSTables and memtables to find data values, as the memtable may 
+contain values that have not yet been flushed to disk
+– Uses snitchers to determine the fastest responding node
+Handling Reads
+• Bloom Filters - very fast, nondeterministic algorithms for testing whether an 
+element is a member of a set
+– Possible to get false-positive, but never false negative
+– In-memory
+– One Bloom filter for each SSTable
+– When a query is performed the Bloom filter is checked first => if returns positive then disk is 
+accessed
+• Caching – another way to boost read performance
+– Key cache - stores a map of partition keys to row index entries (JVM memory, ON by default)
+– Row cache - caches entire rows and can greatly speed up read access for frequently accessed 
+rows (off-heap memory, OFF by default)
+– Chunk cache - store uncompressed chunks of data read from SSTable files that are accessed 
+frequently (off-heap memory)
+– Counter cache - improve counter performance by reducing lock contention for the most 
+frequently accessed counters (ON by default)
+Secondary Indexes
+• Query on a column that’s not part of the primary key is not allowed
+• Create a secondary index for the column = an index on a column that is not 
+part of the primary key
+• For map-type columns can create the index on keys, values (default) or both
+• DDL commands
+– CREATE INDEX ON <table>(<column>)
+– DROP INDEX <index name>
+• Each node must maintain its own copy of a secondary index based on the data 
+stored in partitions it owns => queries involving a secondary index typically 
+involve more nodes, making them significantly more expensive
+• Not recommended for
+– Columns with high cardinality
+– Columns with very low cardinality
+– Columns that are frequently updated/deleted
+• Cassandra 3.4, in fact Apple ☺, introduced SSTable Attached Secondary Index 
+(SASI)
+– Calculated and stored as part of each SSTable
+– Offer additional functionality, such as inequality and LIKE searches on the column
+– Better performance as secondary indexed
+Materialized Views
+• MV were introduced to address 
+shortcomings of secondary indexes
+• Store preconfigured views that 
+support queries
+• PRIMARY KEY clause identifies the primary key for the materialized view, 
+which must include all of the columns in the primary key of the base table
+– Place the additional column first as the partition key, followed by the base table primary key 
+columns as clustering columns
+– A filter must be specified for every primary key column of the materialized view
+• MV incur a performance impact on writes to the base table because some 
+reads are required to maintain this consistency
+• Better performance than Sec. Index for  high cardinality columns, or 
+additional denormalized tables
+• Support queries based on a single column, not part of PK
+• MV updates are implemented using batching
+CREATE MATERIALIZED VIEW reservation.reservations_by_confirmation AS
+SELECT * FROM reservation.reservations_by_hotel_date
+WHERE confirm_number IS NOT NULL and hotel_id IS NOT NULL and
+start_date IS NOT NULL and room_number IS NOT NULL
+PRIMARY KEY (confirm_number, hotel_id, start_date, room_number);
+New              Table’s PK columns
+Deployment Considerations
+Cassandra is widely used with microservice architectures at scale (e.g., Netflix)
+Shared deployment in which 
+Reservation and Inventory 
+Services use a shared cluster 
+for data storage
+The corresponding cluster 
+for a service should also 
+have nodes in each data 
+center where the service 
+will be deployed, to enable 
+the fastest possible access
+Integration Considerations
+Q: How to maintain data consistency between different concepts (types), such 
+reservations and hotel rooms? 
+A: Two possible approaches, below
+Orchestration Service                                Choreography 
+                                                             Message Queue / Streaming (e.g. Kafka)
+
+Integration Considerations
+• Managing Data Flows with Apache Kafka; below, streaming data into 
+Cassandra using Apache Kafka
+• A variant of the event-based choreography approach is to leverage the 
+change data capture (CDC) feature of a database as the source of events, 
+(i.e., streaming data out of Cassandra) rather than relying on a service to 
+reliably persist data to a database and then post an event. This approach is 
+typically used to guarantee highly consistent interactions at the interface 
+between applications, although it could be used between individual services. 
+DataStax CDC for Apache Kafka is a Kafka source connector.
+
+Integration Considerations
+• Using a distributed transaction framework to coordinate         
+changes across multiple services and databases. This can be a good 
+approach when strong consistency is required. Scalar DB is an 
+interesting library for implementing distributed ACID transactions 
+that is built using Cassandra’s lightweight transactions as a locking 
+primitive
+• Using a distributed analytics tool such as Apache Spark to check data 
+for consistency as a background processing task. This approach is 
+useful as a backstop for catching data inconsistencies caused by 
+software errors, in situations in which there is tolerance for 
+temporary data inconsistencies
+• Distributed search capability can be added to Cassandra via Apache 
+Lucene, which provides an engine for distributed indexing and 
+searching, and its subproject, Apache Solr, which adds REST and JSON 
+APIs to the Lucene search engine. Elasticsearch is another popular 
+open-source search framework built on top of Apache Lucene.
+
+Bibliography
+NoSQL Distilled 
+by Pramod J. Sadalage and Martin Fowler, Addison Wesley, 2012
+Chapter 10
+Cassandra: The Definitive Guide
+by Jeff Carpenter and Eben Hewitt
+O’Reilly, 2022 
+Chapters 6, 7, 9, 15
+KillrVideo: A Reference 
+Application for Video Sharing 
+by DataStax, accessed 2025 
+https://killrvideo.github.io 
+

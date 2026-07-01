@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Time Series{% endblock %}
+{% block content %}
+<h1>Time Series <span class="tag">Q5</span></h1>
+<p class="sub">Records for an asset from a data source over a business-date range. Latest version per date, newest first; end date is exclusive.</p>
+
+<div class="panel">
+  <div class="row">
+    <div class="field">
+      <label>Asset</label>
+      <select id="asset"></select>
+    </div>
+    <div class="field">
+      <label>Data source</label>
+      <select id="source"></select>
+    </div>
+    <div class="field">
+      <label>Start business date</label>
+      <input id="start" type="date">
+    </div>
+    <div class="field">
+      <label>End business date (exclusive)</label>
+      <input id="end" type="date">
+    </div>
+    <label class="check field"><input id="attrs" type="checkbox" checked> include attributes</label>
+    <button id="run">Query</button>
+  </div>
+  <div class="hint" id="summary"></div>
+</div>
+
+<div class="panel" id="resultPanel" hidden>
+  <div id="attrList" class="hint"></div>
+  <table>
+    <thead id="head"></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty" hidden>No records in this range.</div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+async function fillSelect(id, url) {
+  const sel = document.getElementById(id);
+  const ids = await getJSON(url);
+  sel.innerHTML = "";
+  for (const v of ids) sel.append(el("option", {}, v));
+}
+
+async function run() {
+  const asset = document.getElementById("asset").value;
+  const source = document.getElementById("source").value;
+  const start = document.getElementById("start").value;
+  const end = document.getElementById("end").value;
+  const inc = document.getElementById("attrs").checked;
+  if (!asset || !source) return;
+
+  const qs = new URLSearchParams({ assetId: asset, dataSourceId: source, includeAttributes: inc });
+  if (start) qs.set("startBusinessDate", start);
+  if (end) qs.set("endBusinessDate", end);
+
+  const panel = document.getElementById("resultPanel");
+  panel.hidden = false;
+  document.getElementById("rows").innerHTML = "<tr><td>loading…</td></tr>";
+  try {
+    const res = await getJSON(`${API}/data?${qs}`);
+    render(res);
+  } catch (e) {
+    document.getElementById("rows").innerHTML = `<tr><td class="error">${e.message}</td></tr>`;
+  }
+}
+
+function render(res) {
+  const records = res.data.records;
+  const attrList = document.getElementById("attrList");
+  // union of value keys across records, for stable columns
+  const keys = new Set();
+  for (const r of records) for (const k of Object.keys(r.values[0] || {})) keys.add(k);
+  const cols = res.attributes && res.attributes.length ? res.attributes : [...keys].sort();
+
+  attrList.innerHTML = res.attributes
+    ? "attributes: " + res.attributes.map((a) => `<span class="badge">${a}</span>`).join(" ")
+    : "";
+
+  const head = document.getElementById("head");
+  head.innerHTML = "";
+  const hr = el("tr", {}, el("th", {}, "Business date"));
+  for (const c of cols) hr.append(el("th", { class: "num" }, c));
+  head.append(hr);
+
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  for (const r of records) {
+    const v = r.values[0] || {};
+    const tr = el("tr", {}, el("td", { class: "mono" }, r.businessDate));
+    for (const c of cols) tr.append(el("td", { class: "num" }, c in v ? fmt(v[c]) : "—"));
+    rows.append(tr);
+  }
+  document.getElementById("empty").hidden = records.length > 0;
+  document.getElementById("summary").textContent = `${records.length} record(s).`;
+}
+
+document.getElementById("run").onclick = run;
+(async () => {
+  await fillSelect("asset", API + "/assets?limit=500");
+  await fillSelect("source", API + "/data-sources?limit=500");
+})();
+</script>
+{% endblock %}

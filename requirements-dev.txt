@@ -1,0 +1,5 @@
+-r requirements.txt
+
+pytest>=8.0
+mongomock>=4.1
+responses>=0.25

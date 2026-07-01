@@ -1,0 +1,129 @@
+W E L C O M E
+How do we communicate
+Classroom code: 2pjuo5fj
+Email: daniel.pop@e-uvt.ro
+Tutoring: Tuesday, 8:00 – 9:30
+(appointment by email, please)
+Contents
+LECTURE LABORATORIES
+Introduction to Data Warehousing. Course and lab 
+description
+LAB1 – Project Setup
+Data Modelling for NoSQL systems. Conceptual 
+modelling. Database Model
+Columnar databases. Theoretical considerations. 
+Case study Apache Cassandra
+LAB2 – Data Access Layer
+Cassandra Query Language
+Data Models for No SQL Database Systems. Aggregate 
+Data Models. Graph Models. Distribution Models. 
+Consistency. Versioning
+LAB3 – Data Ingestion (ETL) Process
+Consistency and Versioning in Distributed Database 
+Systems
+Key-value databases. Case study Amazon Dynamo. 
+Document databases. Case study Mongo DB
+LAB4 – RESTful API
+Graph oriented store. Case study Neo 4J
+Data Warehousing Architecture and Technologies
+Data Warehousing Design. Part 1
+Data Warehousing Design. Part 2 LAB5 – Apache Spark Integration
+Cloud based Data Warehousing solutions
+Reporting and analysis tools LAB6 – LLM Integration through MCP
+Design considerations for Big Data applications
+Grading System & Attendance Rules
+4
+See Syllabus shared on Classroom for all the details
+NB: Lecture / Lab content may slightly change
+Week 1
+An Introduction to 
+Data Warehouses
+Business Intelligence (BI)
+Business intelligence (BI) is an umbrella term that refers to the processes for 
+collecting and analyzing data, the technologies used in these processes, and the 
+information obtained from these processes with the purpose of facilitating 
+corporate decision making.
+Key technologies of BI implementation: 
+• data warehousing
+• online analytical processing (OLAP)
+• data mining / machine learning
+Source: Martin Theus, author of Interactive Graphics for Data Analysis: Principles 
+and Examples (http://www.theusrus.de/blog/some-truth-about-big-data)
+Introduction to Data Warehousing
+Drivers and Enablers
+• Government regulatory compliance that requires businesses to maintain 
+transactional histories
+• Cheaper and more reliable data storage facilities to the emergence of 
+real-time (RT) data warehousing that satisfies the requirements for time 
+critical business intelligence applications
+Evolution of Data Warehousing
+• 1970 – Investments in computer systems to automate the business 
+processes => operational data => competitional advantages
+• 2000 – Operational data not enough => use op data to support decision 
+making
+• Multiple op. data systems, overlapping, contradictory => need to build a 
+common system capable of supporting decision making and receiving 
+data from multiple operational data sources.
+• IBM – one of the pioneers of DW (information warehouse – a solution to 
+access data from non-relational systems)
+4 Vs of BigData
+• Volume: 
+– 12TB of tweets / day => product sentiment analysis
+• Velocity: 
+– fraud detection
+– predict customer churn faster (anlyse 500 million daily calls in real-time)
+• Variety: 
+– exploit 80% growth of un&semi-structured data for customer satisfaction
+• Variability / Veracity:
+– variance in meaning (1 in 3 business leader don‘t trust the information they 
+use to make decisions)
+Source: Brian Hopkins (Forrester)
+Data Warehousing Concepts
+A subject-oriented, integrated, time-variant, and non-
+volatile collection of data in support of management’s 
+decision making process. (W. H. Inmon, 1993)
+Subject-oriented -  warehouse is organized around the major subjects of the
+enterprise (such as customers, products, and sales) rather than the major 
+application areas (such as customer invoicing, stock control, and product sales)
+Integrated – because the source data is often inconsistent, the integrated data 
+source must be made consistent to present a unified view of the data to the 
+users.
+Time-variant - because data in the warehouse is accurate and valid only at some 
+point in time or over some time interval, the data in warehouse represents a 
+series of snapshots
+Nonvolatile - the data is not updated in real time but is refreshed from 
+operational systems on a regular basis. New data is always added as a 
+supplement to the database, rather than a replacement.
+Data Warehousing Concepts
+
+Comparison of OLTP and Data Warehousing 
+Systems
+OLTP systems provide the source data for the warehouse
+Data Warehousing Benefits
+• Potential high-returns on investments
+• Successful implementation of a data warehouse requires 
+considerably / costly resources (i.e., $s)
+• Analytical tools that access data warehouses — delivered an 
+average one-year ROI of 431%
+• Competitive advantage
+• Allowing decision makers access to data that can reveal previously 
+unavailable, unknown, and untapped information on for example 
+customers, trends, and demands
+• Increased productivity of corporate decision makers
+• Creating an integrated database of consistent, subject-oriented, 
+historical data. It integrates data from multiple incompatible systems 
+into a form that provides one consistent view of the organization. By 
+transforming data into meaningful information, a data warehouse 
+allows corporate decision makers to perform more substantive, 
+accurate, and consistent analysis.
+Data Warehousing Problems
+• Underestimation of resources for data ETL
+• Hidden problems with source systems
+• Required data not captured
+• Increased end-user demands
+• Data homogenization
+• High demand for resources
+• Data ownership
+• High maintenance
+• Long-duration projects
+• Complexity of integration

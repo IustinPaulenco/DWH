@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Data Sources{% endblock %}
+{% block content %}
+<h1>Data Sources <span class="tag">Q3 · Q4</span></h1>
+<p class="sub">Providers that supplied data (provenance). Click an id for its details and supplied indicators.</p>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>Data source id</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty" hidden>No data sources yet.</div>
+</div>
+
+<div class="panel" id="detailPanel" hidden>
+  <h1 style="font-size:16px">Detail <span class="muted mono" id="detailId"></span> <span class="tag">Q4</span></h1>
+  <div id="detail"></div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+async function load() {
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  const ids = await getJSON(`${API}/data-sources?limit=500`);
+  document.getElementById("empty").hidden = ids.length > 0;
+  for (const id of ids) {
+    const link = el("a", { href: "#" }, id);
+    link.onclick = (e) => { e.preventDefault(); showDetail(id); };
+    rows.append(el("tr", {}, el("td", { class: "mono" }, link)));
+  }
+}
+
+async function showDetail(id) {
+  document.getElementById("detailPanel").hidden = false;
+  document.getElementById("detailId").textContent = id;
+  const box = document.getElementById("detail");
+  box.innerHTML = "loading…";
+  try {
+    const versions = await getJSON(`${API}/data-sources/${id}`);
+    const v = versions[0];
+    box.innerHTML = "";
+    const dl = el("dl", { class: "kv" });
+    const add = (k, val) => { dl.append(el("dt", {}, k), el("dd", { class: "mono" }, val)); };
+    add("Name", v.name || "—");
+    add("Description", v.description || "—");
+    add("API endpoint", v.apiEndpoint || "—");
+    add("Deleted", v.isDeleted ? "yes" : "no");
+    add("System time", v.system_time || "—");
+    dl.append(el("dt", {}, "Attributes"), el("dd", {},
+      ...(v.attributeNames || []).map((a) => el("span", { class: "badge", style: "margin-right:6px" }, a))));
+    box.append(dl);
+    box.append(el("p", { class: "hint" }, `${versions.length} version(s) stored.`));
+  } catch (e) { box.innerHTML = `<span class="error">${e.message}</span>`; }
+  document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth" });
+}
+load();
+</script>
+{% endblock %}

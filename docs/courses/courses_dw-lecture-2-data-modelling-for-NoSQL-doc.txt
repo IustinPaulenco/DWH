@@ -1,0 +1,270 @@
+Lecture 2. Data Modelling for NoSQL Systems 
+ 
+Lecture 2. Data Modelling for NoSQL Systems ................................ ................................ ......................  1 
+Denormalization is the norm ................................ ................................ ................................ .................. 1 
+Guidelines for creating the aggregates ................................ ................................ ................................  3 
+Logical Partitions Design ................................ ................................ ................................ ..........................  6 
+References ................................ ................................ ................................ ................................ ......................  7 
+ 
+Denormalization is the norm 
+While designing for relational databases emphasis the need for normalization to avoid 
+redundancy, the data modelling for non-relational database systems focuses more on data 
+query patterns.  
+Let’s see a simple example. The next figure shows how a person might be represented in 
+a relational database. 
+ 
+
+Normalizing your data typically involves taking an entity, such as a person, and breaking 
+it down into discrete components. In the example above, a person can have multiple 
+contact detail records, as well as multiple address records. Contact details can be  further 
+broken down by further extracting common fields like a type.  The guiding premise when 
+normalizing data is to avoid storing redundant data on each record and rather refer to 
+data and build any required aggregation by JOIN-ing multiple tables. For example, to read 
+all details of a  person, such as contact details and addresses, one needs to use JOIN  to 
+compose it back at run time . In this model, updating a person (an aggregate) NEEDS 
+multiple operations on different tables. 
+Now let’s see how one models it in a non-relational / aggregated model, Apache Cassandra 
+included. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+We have denormalized the person record, by embedding all the information related to this 
+person, such as their contact details and addresses, into a single record. Retrieving a  
+complete person record (aggregate) from the database is now a single read operation 
+against a single container (table) and for a single item. Updating a person record, with 
+their contact details and addresses, is also a single write operation against a single item.  
+JOIN is not needed. By denormalizing  data, your application may need to issue fewer 
+queries and updates to complete common operations. 
+In addition, because we're not confined to a fixed schema we have flexibility 
+• the addresses are different within the same record 
+• contact details can have different structure from one person to another 
+• the fields of a person record may differ from one record to another 
+Person 
+ 
+ Id: 1 
+  
+ FirstName: Joe 
+  
+ LastName: Smith 
+  
+ Addresses: 
+ [{ 
+     Line1: "Some Street, 100", 
+     City: "Timisoara", 
+     Country: "Romania", 
+     Zip: 000111 
+ }, 
+ { 
+     Line1: "Other Street, 23", 
+     Line2: "Bl. A213, Ap 6", 
+     City: "Timisoara", 
+     County: "Timis", 
+     Country: "Romania", 
+     Zip: RO-123456 
+ }] 
+ 
+ ContactDetails:  
+ [{ 
+     Email: "name@domain.com"}, 
+     Phone: "+40-700-123456" 
+ }] 
+ 
+Guidelines for creating the aggregates 
+While the rule of thumb in no-relational is to denormalize everything and embed all data 
+into a single aggregate, this can lead to some situations that should be avoided. In general, 
+create embedded models when: 
+• There are contained relationships between entities. 
+• There are one-to-few relationships between entities. 
+• There is embedded data that changes infrequently. 
+• There is embedded data that will not grow without bound. 
+• There is embedded data that is queried frequently together. 
+One should pay attention to the size / depth of aggregates since this can impact the overall 
+performance of the application. Take the aggregate below for example: 
+{ 
+    "id": "1", 
+    "name": "What's new in the coolest Cloud", 
+    "summary": "A blog post by someone real famous", 
+    "comments": [ 
+        {"id": 1, "author": "anon", "comment": "first comment"}, 
+        {"id": 2, "author": "bob", "comment": "second message"}, 
+        … 
+        {"id": 100001, "author": "jane", "comment": "and on we go ..."}, 
+        … 
+        {"id": 1000000001, "author": "angry", "comment": "blah angry blah angry"}, 
+        … 
+        {"id": 100000000000000 + 1, "author": "bored", "comment": "oh man, will this ever end?"}, 
+    ] 
+} 
+Because the list of comments is unbounded, the size of POST aggregate can grow 
+uncontrolled. Also, there is unlikely that clients will be able to process ALL comments at 
+once, rather they would be interested on the most recent ones, most of the time. Therefore, 
+we can split the list of comments into say most 3 recent ones + the rest, saving the 3 most 
+recent ones with the aggregate and the rest in another aggregate: 
+Posts aggregates: 
+{ 
+    "id": "1", 
+    "name": "What's new in the coolest Cloud", 
+    "summary": "A blog post by someone real famous", 
+    "recentComments": [ 
+        {"id": 1, "author": "anon", "comment": "something useful, I'm sure"}, 
+        {"id": 2, "author": "bob", "comment": "wisdom from the interwebs"}, 
+        {"id": 3, "author": "jane", "comment": "....."} 
+    ] 
+} 
+ 
+Comments aggregates: 
+{ 
+    "postId": "1" 
+    "comments": [ 
+        {"id": 4, "author": "anon", "comment": "more goodness"}, 
+        {"id": 5, "author": "bob", "comment": "tails from the field"}, 
+        ... 
+        {"id": 99, "author": "angry", "comment": "blah angry blah angry"} 
+    ] 
+}, 
+{ 
+    "postId": "1" 
+    "comments": [ 
+        {"id": 100, "author": "anon", "comment": "yet more"}, 
+        ... 
+        {"id": 199, "author": "bored", "comment": "will this ever end?"} 
+    ] 
+}  
+In general, use normalized models (not embedded) when: 
+• Representing one-to-many relationships. 
+• Representing many-to-many relationships. 
+• Related data changes frequently. 
+• Referenced data could be unbounded. 
+NOTE: Normalized data models may require more round trips to the server. 
+We should also mention that inter -aggregate relationships are " weak links" and will not 
+be verified by the database itself, unlike foreign-key constraints of the relational model. If 
+you want to ensure that the data an aggregate is referring to actually exists, then you need 
+to do this in your application, or by any other means the database engine offers you. 
+One can mix things a little like in the following example: 
+Authors: 
+{ 
+    "id": "a1", 
+    "firstName": "John", 
+    "lastName": "Smith", 
+    "countOfBooks": 3, 
+    "books": ["b1", "b2", "b3"], 
+    "images": [ 
+        {"thumbnail": "https://....png"} 
+        {"profile": "https://....png"} 
+        {"large": "https://....png"} ] 
+}, 
+{ 
+    "id": "a2", 
+    "firstName": "George", 
+    "lastName": "Goodman", 
+    "countOfBooks": 1, 
+    "books": ["b1"], 
+    "images": [ 
+        {"thumbnail": "https://....png"} 
+    ] 
+} 
+ 
+Books: 
+{ 
+    "id": "b1", 
+    "name": "Azure Cosmos DB 101", 
+    "authors": [ 
+        {"id": "a1", "name": "Thomas Andersen", "thumbnailUrl": "https://....png"}, 
+        {"id": "a2", "name": "William Wakefield", "thumbnailUrl": "https://....png"}] 
+}, 
+{ 
+    "id": "b2", 
+    "name": "Azure Cosmos DB for RDBMS Users", 
+    "authors": [ 
+        {"id": "a1", "name": "Thomas Andersen", "thumbnailUrl": "https://....png"}] 
+} 
+Here we've (mostly) followed the aggregated model, where data from other entities are 
+embedded in the top -level entity, but other data is referenced. If you look at the Book 
+entity, we can see a few interesting fields when we look at the array of authors: id (the 
+field we use to refer back to an Author entity), name and thumbnailUrl. We could have stuck 
+with id and left the application to get any additional information it needed from the 
+respective author entity using the "link", but because our application displays the author's 
+name and a thumbnail picture with every book displayed, we can save a round trip to the 
+server per book in a list by denormalizing some data from the author. 
+Sure, if the author's name changed or they wanted to update their photo we'd have to go 
+and update every book they ever published, but based on the assumption that authors 
+don't change their names often, this is an acceptable design decision. 
+In the example, there are pre -calculated values to save expensive processing on a read 
+operation, such as countOfBooks in Author entity. Every time a new book is published, a 
+book record is created and the countOfBooks field is set to a calculated value based on the 
+number of book documents that exist for a particular author. This optimization would be 
+good in read heavy systems where we can afford to do computations on writes to optimize 
+the reads. 
+NOTE: The ability to have a model with pre -calculated fields is encouraged to be used 
+where the database engine supports multi-aggregate transactions and / or triggers, such 
+as MongoDB or Azure Cosmos DB . Other NoSQL stores cannot do transactions across 
+documents and therefore "always embed everything"  is the recommended approach for 
+such systems. 
+Logical Partitions Design 
+In partitioning, the items of a container are divided into distinct subsets called logical 
+partitions. Logical partitions are formed based on the value of a partition key that is 
+associated with each item in a container. All items in a logical partition have the same 
+partition key value. For example, if each item has a unique value for the partition key (e.g., 
+BookID) and there are 1,000 unique BookID values, then 1,000 logical partitions are 
+created for the container. 
+In addition to a partition key that determines the item’s logical partition, each item in a 
+container has one or more clustering columns . Combining the partition key and the 
+clustering columns creates the primary key, which uniquely identifies the records in a 
+container.  
+Choosing a partition key is an important decision that will affect your application’s 
+performance. In general, NoSQL database management systems (such as Apache 
+Cassandra, Azure Cosmos DB, MongoDB) use hash-based partitioning to spread logical 
+partitions across physical partitions. Hence, queries that access data within a single logical 
+partition are more cost-effective than queries that access multiple partitions.  
+Guidelines for choosing a partition key: 
+• Choose a partition key that has a wide range of values (cardinality) and access patterns 
+that are evenly spread across logical partitions. This helps spread the data and the 
+activity in your container across the set of logical partitions, so that resources for data 
+storage and throughput can be distributed across the logical partitions. Keys with low 
+cardinality will create few partitions with lot of activity, hence a poor scaling.  
+• Choose a partition key that spreads the workload evenly across all partitions and 
+evenly over time. Your choice of partition key should balance the need for efficient 
+partition queries and transactions against the goal of distributing items across 
+multiple partitions to achieve scalability. Frequency, how often a given value occurs in 
+the data, is a good measure to help you choose a good candidate partition key: i f the 
+majority of aggregates contain only a subset of partition key domain, then the chunks 
+storing those aggregates become a bottleneck within the cluster  and such keys must 
+be avoided. 
+• Rate of change – avoid monotonically increasing / decreasing partition keys 
+• Candidates for partition keys might include properties that appear frequently as a 
+filter in your queries. Queries can be efficiently routed by including the partition key 
+in the filter predicate. 
+• Keep in mind database engine limitations (max sizes, throughput limitations etc) 
+The reader is referred to [7] for more best practices. 
+ 
+References 
+[1] Data Modelling in Azure Cosmos DB:  https://docs.microsoft.com/en-
+us/azure/cosmos-db/modeling-data 
+[2] Logical partitions: https://docs.microsoft.com/en-us/azure/cosmos-db/partitioning-
+overview 
+[3] Apache Cassandra Data Modelling:  
+https://cassandra.apache.org/doc/latest/cassandra/developing/data-
+modeling/index.html  
+[4] Azure Cosmos DB partitioning design patterns:  https://azure.microsoft.com/en-
+us/blog/azure-cosmos-db-partitioning-design-patterns-part-1 
+[5] How to model and partition data on Azure Cosmos DB using a real -world example: 
+https://docs.microsoft.com/en-us/azure/cosmos-db/how-to-model-partition-example 
+[6] MongoDB Sharding: https://docs.mongodb.com/manual/sharding 
+[7] Apache Cassandra Data Modelling Best Practices Guide:  
+https://www.instaclustr.com/blog/cassandra-data-
+modeling/#:~:text=The%20goals%20of%20a%20successful,structured%20approach%20t
+o%20your%20model.  
+[8] Jeff Carpenter, E. Hewitt. Cassandra: The Definitive Guide. Revised 3rd Edition. O’Reilly 
+(Chapter 5): https://github.com/deepakksahu/Cassandra-Definitive-Guide  

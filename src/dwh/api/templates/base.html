@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Acme DWH{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand">Acme DWH <small>financial data warehouse</small></span>
+      <nav>
+        <a href="/" class="{{ 'active' if page == 'home' }}">Home</a>
+        <a href="/assets" class="{{ 'active' if page == 'assets' }}">Assets</a>
+        <a href="/data-sources" class="{{ 'active' if page == 'sources' }}">Data Sources</a>
+        <a href="/data" class="{{ 'active' if page == 'data' }}">Time Series</a>
+        <a href="/analytics" class="{{ 'active' if page == 'analytics' }}">Analytics</a>
+        <a href="/chat" class="{{ 'active' if page == 'chat' }}">Assistant</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block script %}{% endblock %}
+</body>
+</html>

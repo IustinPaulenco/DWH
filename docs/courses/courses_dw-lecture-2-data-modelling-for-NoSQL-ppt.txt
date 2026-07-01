@@ -1,0 +1,236 @@
+Week 2
+Data Modelling for 
+NoSQL Systems
+Database design
+• A major aim of a database system is to provide users 
+with an abstract view of data, hiding certain details of 
+how data is stored and manipulated.
+• Can be complex
+• Data first approach
+• Poorly designed databases can have serious 
+repercussions for the organization
+• Top-down vs. bottom-up
+Conceptual modelling
+• The community view of the database. This level 
+describes what data is stored in the database 
+and the relationships among data.
+• Conceptual modelling (conceptual database design) is 
+the process of constructing a model of the information 
+use in an enterprise 
+• Model is independent of implementation details, such 
+as the target DBMS, application programs, 
+programming languages, or any other physical 
+considerations. 
+• The conceptual model is independent of all 
+implementation details, whereas the logical model 
+assumes knowledge of the underlying data model of 
+the target DBMS.
+Conceptual modelling
+• It offers a complete view of data requirements of an organization, 
+containing: 
+– All entities, their attributes, and their relationships
+– Constraints on the data
+– Semantic information about the data
+– Security and integrity information
+• Described using Entity-Relationship model
+Conceptual model. An example
+
+Database model
+• The representation of the database structure, an 
+implementation of the conceptual level. This level 
+describes how data is stored in the database: tables, 
+indexes, sequences, views etc.
+• It covers database specificalities to achieve optimal 
+runtime performance and storage space utilization, such 
+as:
+– Storage space allocation for data and indexes (partitioning, 
+sharding)
+– Record description and placement (keys)
+– Data compression and data encryption techniques, etc.
+Relational database modelling. Normalization
+Relational design by lossless join decomposition
+- Initially “mega” relations and properties of data we are storing
+- Decomposition of these mega relations based on properties 
+(semantics)
+- Results a new set of relations that satisfies some normal forms 
+(i.e., no anomalies, no data is lost): 1NF – 6NF 
+- Avoid storing redundant data => Retrieving / updating an entity 
+(from conceptual model) requires multiple operations on different 
+tables
+A*
+A1 A2      A3     ….     ….    ….      An R1 =  B*(R) and 
+R2 =  C*(R)
+R = R1     R2 
+= natural join
+B* C*
+Relational database modelling. Mapping E/R 
+Diagram to Relational Model
+• An Entity Set directly translates to a table: 
+• Attributes map to columns, 
+• Key attributes become candidate keys
+• A relationship translates to…. guess what? ….. a table (of course)
+• PK of connected entities become columns (FK)
+• Attributes of the relationship become columns
+• Choose the PK based on multiplicity of the relationship
+• A Weak Entity Set translates to a table too: 
+• PK will be a composed PK of the connected entity sets’ 
+primary key columns (which become FK)
+• Pay attention to name conflicts
+• A double-diamond connecting one weak entity set to another 
+entity – no need to translates since the keys migrate anyway 
+(example: Seats-Rooms-Buildings)
+Relational database modelling. Examples
+0 or many
+
+Non-Relational database modelling. 
+Denormalization
+Non-relational design by aggregating information
+- Embed all the information related to an entity into a single record
+=> AGGREGATES
+- Retrieving / updating an entity is now a single operation against a 
+single container (table/document)
+- JOIN is not possible in non-relational models
+- Not confined to a fixed schema
+- Heterogeneous embedded entities (in the same record)
+- Heterogeneous entities (from one record to another)
+Non-relational database modelling. Example
+• the addresses are different within the same 
+record
+• contact details can have different structure 
+from one person to another
+• the fields of a person record may differ 
+from one record to another
+11
+Guidelines for creating aggregates
+Create embedded models 
+(aggregates) when
+• There are contained 
+relationships between entities.
+• There are one-to-few 
+relationships between entities.
+• There is embedded data that 
+changes infrequently.
+• There is embedded data that 
+will not grow without bound.
+• There is embedded data that 
+is queried frequently together.
+REMARKS
+• Normalized data models may require more round trips to the server.
+• Inter-aggregate relationships are “weak links” and will not be verified by the database 
+itself => consistency/integrity is an application concern, not database
+• No transactions => always embedded as much as possible
+Use normalized models (not 
+embedded) when:
+• Representing one-to-many 
+relationships.
+• Representing many-to-many 
+relationships.
+• Related data changes 
+frequently.
+• Referenced data could be 
+unbounded.
+Non-relational database modelling. Examples
+Pay attention to the size / depth of aggregates since this can impact the overall 
+performance of the application
+Non-relational database modelling. Examples
+Split the list of 
+comments into the 
+most 3 recent ones + 
+the rest, saving the 3 
+most recent ones with 
+the aggregate and the 
+rest in another 
+aggregate
+Non-relational database modelling. Examples
+Book aggregate 
+   -> how are authors stored?
+Authors aggregate 
+   -> precalculated values
+Cassandra database modelling. 
+Conceptual Model. An Example
+Making Hotel Reservations - hotels, guests that stay in the hotels, a collection of 
+rooms for each hotel, the rates and availability of those rooms, and a record of 
+reservations booked for guests. Hotels typically also maintain a collection of “points of 
+interest,” which are parks, museums, shopping galleries, monuments, or other places 
+near the hotel that guests might want to visit during their stay.
+Data Modeling | Apache Cassandra Documentation
+Jeff Carpenter , E. Hewitt. Cassandra: The Definitive Guide. Revised 3rd Edition. O’Reilly (Chapter 5)
+Cassandra database modelling.
+Keys
+• Primary Key – an attribute or a set of attributes that uniquely identifies a 
+record in a collection (table)
+• The Primary Key (PK) is composed of 
+• partition key (K) – on which node data resides
+• clustering columns (C) – determines the uniqueness inside a partition
+
+Cassandra database modelling. 
+Keys
+• Choosing a partition key is an important design decision that affect 
+the entire application’s performance!
+• Guidelines
+• Choose a partition key that has a wide range of values (cardinality) and 
+access patterns that are evenly spread across logical partitions => spread 
+the data and activity across partitions/nodes
+• Choose a partition key that spreads the workload evenly across all 
+partitions and evenly over time => scalable; frequency, how often a given 
+value occurs in the data, is a good measure to help you choose a good 
+candidate partition key
+• Rate of change – avoid monotonically increasing / decreasing partition 
+keys
+• Candidates for partition keys might include properties that appear 
+frequently as a filter in your queries. Queries can be efficiently routed by 
+including the partition key in the filter predicate.
+• Keep in mind database engine limitations (max sizes, throughput 
+limitations etc.)
+Cassandra database modelling. 
+Query-first Approach
+• Follows closely the guidelines for non-relational modelling
+• Cassandra does not support JOIN, nor ACID transactions (spanning multiple 
+tables)
+• Query-first Design Approach
+• The User Interface / Use Cases – help identifying the queries
+• Give queries meaningful acronyms – better understanding
+• Represent them in the context of the workflow of the application 
+
+Cassandra database modelling. 
+The Logical Model
+• Create a table for each query, capturing entities and relationships from the 
+conceptual model
+• Start the table name with the primary key entity type; if querying by 
+attributes, append them to the table name, e.g., hotels_by_poi
+• Identify the primary key 
+= partition key (based on 
+required query 
+attributes) + clustering 
+columns (to guarantee 
+uniqueness)
+• Add additional attributes
+Chebotko Diagrams – proposed by Artem Chebotko provide a simple, informative way to visualize the relationships 
+between queries and tables in your designs
+Cassandra database modelling. 
+The Physical Model
+• Database/Physical Model
+• Assign data models to attributes: if appropriate, add new data types 
+(e.g., address)
+• Make a performance analysis of the model (size calculations, test the 
+model) => adjust as needed: devise new clustering columns
+
+References
+1. Data Modelling in Azure Cosmos DB: https://docs.microsoft.com/en-us/azure/cosmos-
+db/modeling-data 
+2. Logical partitions: https://docs.microsoft.com/en-us/azure/cosmos-db/partitioning-
+overview 
+3. Apache Cassandra Data Modelling: 
+https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/index.html
+4. Azure Cosmos DB partitioning design patterns: https://azure.microsoft.com/en-
+us/blog/azure-cosmos-db-partitioning-design-patterns-part-1 
+5. How to model and partition data on Azure Cosmos DB using a real-world example: 
+https://docs.microsoft.com/en-us/azure/cosmos-db/how-to-model-partition-example 
+6. MongoDB Sharding: https://docs.mongodb.com/manual/sharding 
+7. Apache Cassandra Data Modelling Best Practices Guide: 
+https://www.instaclustr.com/blog/cassandra-data-
+modeling/#:~:text=The%20goals%20of%20a%20successful,structured%20approach%20to%20your
+%20model  
+8. Jeff Carpenter, E. Hewitt. Cassandra: The Definitive Guide. Revised 3rd 
+Edition. O’Reilly (Chapter 5) https://github.com/deepakksahu/Cassandra-
+Definitive-Guide 

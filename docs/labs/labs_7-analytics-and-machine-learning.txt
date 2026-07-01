@@ -1,0 +1,230 @@
+Analytics and Machine Learning with Apache Spark™ 
+ 
+Analytics and Machine Learning with Apache Spark™ ................................ ................................ ...... 1 
+Apache Spark as Data Analytics and Machine Learning Engine ................................ ................ 1 
+Use Cases ................................ ................................ ................................ ................................ .........................  2 
+Implementation Hints ................................ ................................ ................................ ................................  4 
+Expected Deliverables ................................ ................................ ................................ ...............................  4 
+References ................................ ................................ ................................ ................................ ......................  5 
+ 
+Apache Spark as Data Analytics and Machine Learning Engine 
+In modern data warehouses/platforms the analytical engine is segregated from the data 
+storage because it supports the workload, while the database handles the storage. The 
+goal is to have Apache Spark as the platform's advanced analytics engine, while keep ing 
+the chosen database engine open (MongoDB / Apache Cassandra / HBase / Elasticsearch 
+/ etc.). 
+ 
+The central design idea is simple: storage and analytics are different responsibilities. The 
+NoSQL database stores historical data. Apache Spark reads data from that storage, 
+prepares analytical datasets, performs aggregation or prediction, and writes derived 
+results back for later use by APIs, dashboards, or LLM-driven consumers. 
+Apache Spark™ [Spark] is a unified analytics engine for large-scale data processing. It is a 
+fast, general-purpose cluster computing system, rooted back to Twitter who used it as 
+their data analytics solution. Spark is written in Scala, but has APIs for Java, Python and R. 
+Spark can be seen as a successor of Hadoop MapReduce – it is younger, faster, and nicer 
+to use to solve the same category problems. Unlike Hadoop, Spark is agnostic to the 
+underlying storage layer, one can use HDFS, the local filesystem, a RDBMS, or like in our 
+case, a NoSQL data storage system. 
+
+The core abstraction of Spark is called Resilient Distributed Dataset (RDD), which is a set 
+of data that 
+• is partitioned across the Spark cluster (and potentially in the datastore used) 
+• is replicated across the Spark nodes for fault tolerance. 
+Learning Outcomes 
+• Explain the role of Apache Spark as an external analytics engine in a NoSQL-based data 
+warehouse. 
+• Connect Spark to a chosen NoSQL storage system through a suitable connector. 
+• Implement one aggregation workflow  and one machine learning (prediction) 
+workflow over data stored in the warehouse. 
+• Separate architecture-level decisions from storage-specific setup details. 
+• Persist analytical outputs back into the data warehouse so they can be consumed by 
+other components. 
+ 
+Use Cases 
+Use case A - Simple aggregation . You must implement a Spark job equivalent to the 
+ComputeTotal program below. The job should read time-series records from the database 
+(data table/collection) , group them by year, compute summary values, and persist the 
+aggregated result set back into the platform  (into new, dedicated table(s)/collection(s)). 
+This use case proves simple analytical summaries over data warehouse, rather than only 
+retrieve raw records. 
+package ro.uvt.info.dw 
+ 
+import com.datastax.spark.connector.{SomeColumns, _} 
+import org.apache.spark.{SparkConf, SparkContext} 
+ 
+object ComputeTotal { 
+ 
+  def main(args: Array[String]): Unit = { 
+ 
+    val conf = new SparkConf() 
+      .setAppName("Data Warehouses - Compute Total") 
+      // other Spark configuration details 
+ 
+    val sc = new SparkContext(conf) 
+ 
+    sc.cassandraTable("<keyspace>", "data") 
+      .select("asset_id", "data_source_id", "business_date_year", "business_date",  
+              "system_time", "values_double") 
+      .filter("NASDAQ-DATA-LINK.QDL/BITFINEX" == _.getString("data_source_id")) 
+      .keyBy(row => (row.getString("asset_id"), row.getInt("business_date_year"))) 
+      .map { case (key, value) => (key, 1) } // map phase 
+      .reduceByKey(_ + _) // reduce phase 
+      .map {case ((asset_id, business_date_year), cnt) => (asset_id, business_date_year, cnt)} 
+      .saveToCassandra("<keyspace>", "totals", SomeColumns("asset_id", "business_date_year", 
+"cnt")) 
+  } 
+} 
+ 
+Use case B - Advanced machine learning prediction. You must implement a Spark ML 
+workflow equivalent to the regression example  below. The workflow should extract a 
+training dataset from the time-series table/collection , prepare features, train a 
+prediction model, evaluate or generate predictions, and write the resulting outputs back 
+into the database (into new, dedicated table(s)/collection(s)) . This use case proves that 
+the platform can support more advanced processing, such as useful predictions for its 
+clients, not only descriptive summaries/aggregations. 
+package ro.uvt.info.dw 
+ 
+import com.datastax.spark.connector.cql.CassandraConnector 
+import org.apache.spark.SparkContext; 
+import org.apache.spark.ml.feature.{Normalizer, VectorAssembler} 
+import org.apache.spark.ml.regression.LinearRegression 
+import org.apache.spark.sql.{SaveMode, SparkSession} 
+import org.apache.spark.sql.cassandra.{DataFrameReaderWrapper, DataFrameWriterWrapper} 
+ 
+object Regression { 
+ 
+  def main(args: Array[String]): Unit = { 
+ 
+    val assetID = "BTCUSD" 
+    val keyspace = “<your keyspace name>” 
+ 
+    val session = SparkSession 
+      .builder() 
+      .appName("Data Warehouses - Regression") 
+      .getOrCreate() 
+    // Create the session out of an existing SparkContext 
+    // Use this way to create the session if the code connects to a DataStax AstraDB database 
+    // val session = SparkSession.builder().config(sc.getConf).getOrCreate() 
+ 
+    // read data from Cassandra table into Spark's RDD 
+    session 
+      .read 
+      .cassandraFormat("data", keyspace) 
+      .load() 
+      .createOrReplaceTempView("spark_data") 
+ 
+    // build the DataFrame 
+    val df = session 
+      .sql( 
+        s""" 
+          |SELECT values_double['Open'] as open, 
+          |       values_double['Close'] as close, 
+          |       values_double['Low'] as low, 
+          |       values_double['High'] as high, 
+          |       unix_timestamp(business_date) as seconds, 
+          |       business_date as bdate 
+          |FROM spark_data 
+          |WHERE data_source_id='NASDAQ-DATA-LINK.QDL/BITFINEX' AND 
+asset_id='$assetID'""".stripMargin) 
+      .toDF() 
+ 
+    cassandraCreateRegressionTable(session.sparkContext); 
+ 
+    df.write 
+      .mode(SaveMode.Append) 
+      .cassandraFormat("regression_data", keyspace) 
+      .save() 
+ 
+    val assembler = new VectorAssembler() 
+      .setInputCols(Array("seconds", "close", "low", "high")) 
+      .setOutputCol("features") 
+      .transform(df) 
+ 
+    val normalizer = new Normalizer() 
+      .setInputCol("features") 
+      .setOutputCol("normFeatures") 
+      .setP(2.0) 
+      .transform(assembler) 
+ 
+    val lr = new LinearRegression() 
+      .setLabelCol("open") 
+      .setFeaturesCol("normFeatures") 
+      .setMaxIter(10) 
+      .setRegParam(1.0) 
+      .setElasticNetParam(1.0) 
+ 
+    val Array(trainingDataset, testDataset) = normalizer 
+      .randomSplit(Array(0.7, 0.3)) 
+ 
+    val model = lr.fit(trainingDataset) 
+ 
+    // write the results to Cassandra table 
+    model 
+      .transform(testDataset) 
+      .select("seconds", "open", "prediction") 
+      .write 
+      .mode(SaveMode.Append) 
+      .cassandraFormat("regression_results", keyspace) 
+      .save() 
+  } 
+ 
+  def cassandraCreateRegressionTable(sc: SparkContext): Unit = { 
+    val KeySpaceName = "“<your keyspace name>" 
+    val TableNameData = "regression_data" 
+    val TableNameResults = "regression_results" 
+ 
+    // Create Cassandra tables to store the results 
+    CassandraConnector(sc.getConf) 
+      .withSessionDo { session => 
+        session.execute( 
+          s"""CREATE TABLE IF NOT EXISTS $KeySpaceName.$TableNameData ( 
+                   bdate date primary key, 
+                   seconds int, 
+                   open double, 
+                   close double, 
+                   low double, 
+                   high double 
+            )""" 
+        ) 
+        session.execute( 
+          s"""CREATE TABLE IF NOT EXISTS $KeySpaceName.$TableNameResults ( 
+                   seconds int primary key, 
+                   open double, 
+                   prediction double 
+            )""" 
+        ) 
+    } 
+  } 
+} 
+See [OpenCredo] and [InstCluster] for more implementation hints/details.  
+Together, the two use cases cover both descriptive analytics and predictive analytics. The 
+exact connector, package, or ingestion path depends on the storage technology chosen, 
+but the Spark-side logic should remain recognizably the same. 
+Implementation Hints 
+1. Choose and configure the Apache Spark connector (e.g., [MongoDBConnector, 
+CassandraConnector]) appropriate for your database. 
+2. Load records into Spark and build a clean analytical dataset. 
+3. Design and materialize the table(s)/collection(s) needed to store the results produced 
+by the aggregation and prediction workflows. 
+4. Implement the aggregation program and persist the results back in the database. 
+5. Build the machine learning dataset, implement the prediction workflow, and store the 
+outputs back in the database. 
+6. Think in terms of data  frames, transformations, grouping operations, feature 
+preparation, and persisted outputs rather than in terms of one database vendor's 
+installation recipe. 
+Expected Deliverables 
+• A runnable Spark-based analytics module integrated within the project. 
+• One aggregation program and one machine learning prediction program. 
+• Persisted analytical outputs stored back into the platform. 
+ 
+References 
+• [Spark] Apache Spark - https://spark.apache.org/ 
+• [MongoDBConnector] MongoDB Spark Connector Documentation - 
+https://www.mongodb.com/docs/spark-connector/current  
+• [CassandraConnector] Apache Cassandra Spark Connector - 
+https://github.com/apache/cassandra-spark-connector  
+• [OpenCredo] Advanced Machine Learning w/ Apache Spark - 
+https://opencredo.com/blogs/data-analytics-using-cassandra-and-spark/  
+• [InstaCluster] Linear Regression w/ Apache Spark -  
+https://www.instaclustr.com/support/documentation/cassandra-add-ons/apache-
+spark/spark-mllib-linear-regression-example/  

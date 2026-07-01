@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# spark on windows shims + artifacts
+.hadoop/
+spark-warehouse/
+metastore_db/
+derby.log
+
+docs/database_model
+docs/project
+docs/memory

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Acme DWH — Assistant{% endblock %}
+{% block content %}
+<h1>Assistant <span class="tag">UC4</span></h1>
+<p class="sub">Natural-language questions answered from warehouse data via MCP tools (Ollama Cloud).</p>
+
+<div class="panel">
+  <div id="log" style="min-height:280px"></div>
+  <form id="f" class="row" style="margin-top:12px">
+    <input id="q" style="flex:1" placeholder="e.g. summarize the bitcoin trend this year" autofocus autocomplete="off">
+    <button id="send">Ask</button>
+  </form>
+  <div class="hint">Needs <code>OLLAMA_API_KEY</code> in <code>.env</code>. Try: “which assets do you have?”, “compare bitcoin and ethereum this year”.</div>
+</div>
+{% endblock %}
+{% block script %}
+<style>
+  .msg { margin: 8px 0; padding: 9px 12px; border-radius: 10px; max-width: 80%; white-space: pre-wrap; }
+  .msg.user { background: var(--accent-weak); margin-left: auto; }
+  .msg.bot { background: #eef0f3; }
+  .msg.err { background: #fdeceb; color: var(--danger); }
+</style>
+<script>
+const log = document.getElementById("log");
+function add(text, cls) {
+  const d = el("div", { class: "msg " + cls }, text);
+  log.append(d); log.scrollTop = log.scrollHeight; return d;
+}
+
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("q");
+  const text = q.value.trim();
+  if (!text) return;
+  add(text, "user"); q.value = "";
+  const pending = add("thinking…", "bot");
+  document.getElementById("send").disabled = true;
+  try {
+    const res = await postJSON(API + "/assistant", { question: text });
+    pending.textContent = res.answer || "(empty answer)";
+  } catch (err) {
+    pending.className = "msg err"; pending.textContent = err.message;
+  } finally {
+    document.getElementById("send").disabled = false;
+    q.focus();
+  }
+};
+</script>
+{% endblock %}

@@ -1,0 +1,276 @@
+Data Warehouses
+Daniel POP
+Week 6
+Data Warehousing 
+Design
+Agenda
+1. Designing a Data Warehouse Database
+2. Data Warehouse Development Methodologies
+3. Business Dimensional Lifecycle Methodology
+4. Data Warehouse Development Issues
+Designing a Data Warehouse Database
+• Create a data infrastructure capable of supporting all the 
+information needs of an enterprise
+• Which user requirements are most important?
+• Interviews marketing users, sales, operations, 
+managers etc.
+• Discussions with OLTP systems’ responsibles to identify 
+valid input data source
+• What data should be considered first?
+• Design an enterprise-wide data warehouse (EDW) is 
+challenging and risky => designers prefer the approach of 
+smaller steps (Data Marts), which are integrated in a 
+common infrastructure in the end
+Designing a Data Warehouse Methodologies
+
+Designing a Data Warehouse Methodologies
+Corporate Information 
+Factory [2001]
+• Top-Down
+• Create a data 
+model for the 
+whole EDW
+• Traditional 
+relational 
+modelling (E/R)
+• Normalized data 
+(3NF)
+• EDW is used to feed 
+data marts
+Business Dimensional Lifecycle 
+[2008]
+• Bottom-up
+• Identify information requirements 
+(analytical themes)
+• Data Warehouse Bus Matrix
+• Key business processes and 
+how to analyze them
+• Develop the first data mart and 
+integrate subsequent marts into 
+the infrastructure
+• Dimensionality modelling => 
+dimensional model (schema) for 
+each data mart => highly de-
+normalized EDW
+Business Dimensional Lifecycle (BDL)
+THE AIM is to build a single, integrated, easy-to-use, high-performance 
+information infrastructure, delivered in meaningful increments of six- to 
+twelve-month timeframes, which includes the data warehouse, ad hoc query 
+tools, reporting applications, advanced analytics, and all the necessary 
+training and support for the users.
+
+Keys
+• Superkey = an attribute or set of attributes that uniquely identifies a record within a 
+table
+• Keys can be
+– Single attribute = a key consisting of exactly one attribute
+– Composite key = a key consisting of more than one attribute
+• Candidate key = a superkey such that no proper subset is a superkey within the table
+– Uniqueness – the values of the candidate key uniquely identify each record
+– Irreducibility – no proper subset of K has the uniqueness property
+• Candidate key can be
+– Primary Key = a candidate key selected by the database designer to uniquely 
+identify records within a table
+– Alternate Keys = all other candidate keys, except the one elected to be the 
+primary key
+• Foreign key = an attribute or a set of attributes within one table that matches the 
+candidate key of other (possibly the same) table
+Keys
+Source: https://www.cockroachlabs.com/blog/what-is-a-foreign-key 
+Dimensionality Modelling
+DIMENSIONALITY MODELLING is a logical design technique that aims 
+to present the data in a standard, intuitive form that allows for 
+high-performance access. 
+The output is a collection of Dimensional Models (DM).
+Dimensional Model (DM), composed of:
+• One Fact table w/ a composite PK consisting of two or more FKs
+• Set of Dimension tables w/ non-composite PK, one dimension table for each FK 
+in the Fact table
+• All natural keys are replaced with integer-based surrogate keys
+Dimensionality Modelling. Schemas
+Star schema = a DM that has a fact table in center, surrounded by 
+de-normalized dimension tables.
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+Dimensionality Modelling. Schemas
+
+Dimensionality Modelling. Schemas
+Snowflake schema = a DM that has a fact table in center, 
+surrounded by normalized dimension tables.
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+Dimensionality Modelling. Schemas
+
+Dimensionality Modelling. Schemas
+Starflake schema = a DM that has a fact table in center, 
+surrounded by normalized and de-normalized dimension tables.
+Dimensionality Modelling. Schemas
+Role-playing Dimension = a dimension that can filter facts 
+differently.
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+Dimensionality Modelling
+Fact table
+• Usually, large tables
+• Facts are numerical measures occurred and stored per record
+• Facts are, by nature, read-only
+• Facts should be additive to support aggregation
+Dimension tables
+• Smaller in size comparing to fact tables
+• Descriptive textual information
+• Denormalization 
+• help speeding-up queries
+• used when entries are frequently accessed
+• In Snowflake schema, dimension tables can have dimensions 
+themselves
+Advantages of Dimensional Models
+• Efficiency
+• enable efficient query processing
+• Extensibility
+• Adding new facts
+• Adding new dimensions
+• Adding new dimensional attributes
+• Breaking existing dimension records to a lower level of 
+granularity
+• Ability to model common business situations
+• Ability to handle change requirements
+• Predictable query processing
+Dimensional Modelling vs. E/R
+• E/R focuses on relationships
+• E/R focuses on removing redundancy in the data
+• E/R models may have hundreds of tables/views/etc.
+• E/R does not support intuitive and high-performant data 
+retrieval
+• One E/R model is decomposed in multiple DMs
+• DM can share data through conformed dimension models
+The Dimensional Modelling Process
+Stage 1
+Create a high-
+level DM
+Stage 2
+Identify all 
+dimension 
+attributes for the 
+DM
+Stage 1: Create a High-Level DM
+Business Process
+• Subject matter of a particular data mart (e.g., sales and 
+finance)
+• Take the E/R diagram of the database and select a sub-region
+
+Stage 1: Create a High-Level DM
+Declare Grain 
+• Chose the level of grain of the records in the fact table
+• Balance between data sources content and business 
+requirements (e.g., individual property sales)
+• It is recommended to build the DM on the lowest level of 
+detail available
+• Grain level determines the dimensions and the grain within 
+each dimension table
+Stage 1: Create a High-Level DM
+Choose Dimensions
+• Well-built set of dimensions make the DM understandable and 
+useful
+• Any dimension represented in more than one DM is referred 
+as conformed (shared) dimension (CD)
+• CD have a crucial role in the integration of data marts to 
+form the EDW
+• CD have a critical role in supporting drill-down queries, i.e. 
+queries that analyze data from different fact tables together
+
+Stage 1: Create a High-Level DM
+
+Stage 1: Create a High-Level DM
+Identify Facts
+• Facts must be expressed at the level implied by the grain
+• Facts must be numeric and additive
+• promotionName, staffName – 
+non numerical
+• monthlyRate – non additive
+• lastYearRevenue – different 
+granularity
+Stage 1: Create a High-Level DM
+Factless Fact Tables = a fact table that does not include any 
+measure (fact) column
+• Store observations solely defined by dimension keys (e.g., 
+date & time a customer signed into a Website)
+• Store relationships between dimensions (e.g., in a many-to-
+many dimension relationship design, the factless fact table is 
+referred to as a bridging table)
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+
+Stage 2: Identify All Dimensions Attributes
+• Star schema principle:
+• Dimension tables enable filtering and grouping
+• Fact tables enable summarization
+• Adding the attributes identified in Business Requirements 
+Analysis stage to the dimension tables
+• Choosing the duration of the database
+• how far back in time the fact table goes? (e.g., years)
+• old data difficult to align to current model, plus tracking 
+slowly changing dimensions
+Stage 2: Identify All Dimensions Attributes
+• Adding the attributes identified in Business Requirements 
+Analysis stage to the dimension tables
+• Tracking slowly changing dimensions (SCD)
+• old versions of the dimensions need to be used, not the 
+most current version (e.g., proper description of the old 
+client need to be used for older records)
+• Three types of slowly changing dimensions
+• Type 1: changed dimension attribute is overwritten
+• Type 2: changed dimension attribute causes a new 
+record to be created (temporal databases)
+• Type 3: changed dimension attribute causes an 
+alternate attribute to be created so that both values 
+(old and new) are simultaneously accessible in the 
+same record
+Stage 2: Identify All Dimensions Attributes
+• Junk Dimension (JD) = a dimension that consolidates 
+many small dimensions into a single dimension to 
+reduce the model storage size 
+• It is usually the Cartesian product of all dimension 
+attribute members + surrogate key column
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+Stage 2: Identify All Dimensions Attributes
+• Degenerate Dimension (DD) = an attribute of the fact 
+table that's required for filtering; it doesn’t make sense 
+to create a dimension table consisting of one column, 
+rather collapse the attribute in the Fact table
+Source: Understand star schema and the importance for Power BI - Power BI | Microsoft Learn
+
+Fact constellation
+FACT CONSTELLATION is a dimensional model that contains more 
+than one fact table sharing one or more conformed dimension 
+tables.
+
+Data Warehouse Development Issues
+• Selection of enterprise data warehouse development methodology (BDL vs. CIF)
+• Identification of key decision makers to be supported by the EDW/DM and 
+establishment of their analytical requirements
+• Identification of internal / external data sources for the data warehouse and asses 
+their quality
+• Selection of the ETL tools with appropriate facilities for data preparation and 
+uploading of data from source to target systems
+• Establishment of a strategy on how warehouse metadata is to be managed
+• e.g. source-to-target mappings, data transformations / calculations / 
+aggregations
+• Establishment of important characteristics of the data in the DW
+• Granularity = level of detail 
+• Latency = time lapsed from the creation of the data and its arrival in the DW
+• Duration = age of data
+• Lineage = what has happened to the data from its creation to its arrival in the DW
+• Establishment of storage capacity requirements for the database
+• Establishment of the data refresh rate requirements (e.g. (N)RT)
+• Identification of analytical tools capable of supporting the information 
+requirements of the decision makers (OLAP , Data mining)
+• Establishment of an appropriate architecture for the DW environment to ensure 
+that the users can access the system where and when they want 
+• Establishment of appropriate policies and procedures to sensitively deal with data
+References
+Chapter 32 Data Warehousing Design
+https://www.pearson.com/us/higher-education/program/Connolly-Database-
+Systems-A-Practical-Approach-to-Design-Implementation-and-Management-
+6th-Edition/PGM116956.html?tab=resources
+Understand star schema and 
+the importance for Power BI - 
+Power BI | Microsoft Learn
+https://learn.microsoft.com/en-us/power-
+bi/guidance/star-schema 
+

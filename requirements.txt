@@ -1,0 +1,11 @@
+# Core platform runtime
+pymongo>=4.8
+python-dotenv>=1.0
+flask>=3.0
+requests>=2.31
+
+# Lab 7 analytics (local PySpark, no Docker)
+pyspark>=3.5
+
+# Lab 1 UC4 LLM assistant (MCP server + Ollama Cloud via HTTP)
+mcp>=1.2
